@@ -1,0 +1,13 @@
+{
+  "author" : "Darkcraft8",
+  "description" : "",
+  "suggestedClient" : "openStarbound",
+  "friendlyName" : "Arlmenarum | UI",
+  "name" : "d8Arlmenarum_UI",
+  "priority" : 9000,
+  "include" : [],
+  "require" : ["d8_sharedFiles"],
+  "tags" : "Miscellaneous|Dungeons|Mechanics",
+  "version" : "0.0.1",
+  "scripts": {}
+}
