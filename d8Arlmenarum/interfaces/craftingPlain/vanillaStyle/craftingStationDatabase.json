@@ -1,0 +1,37 @@
+{
+    "plain" : {
+        "note" : "it get updated on pane init",
+        "plain" : true,
+        "shortdescription" : " Basic Crafting",
+        "description" : " ^#b9b5b2;Just you, your ingredients and your hands ^green;[C]",
+        "icon" : "/interface/crafting/craftingicon.png",
+        "filter" : ["plain"],
+        "category" : [
+            {
+                "shortdescription" : "All",
+                "icon" : "/items/active/weapons/fist/fisticon.png",
+                "filter" : ["plain"]
+            },
+            {
+                "shortdescription" : "Materials",
+                "icon" : "/items/active/weapons/fist/fisticon.png",
+                "filter" : ["materials"]
+            },
+            {
+                "shortdescription" : "Objects",
+                "icon" : "/items/active/weapons/fist/fisticon.png",
+                "filter" : ["objects"]
+            },
+            {
+                "shortdescription" : "Other",
+                "icon" : "/items/active/weapons/fist/fisticon.png",
+                "filter" : ["other"]
+            },
+            {
+                "shortdescription" : "Lights",
+                "icon" : "/items/active/weapons/fist/fisticon.png",
+                "filter" : ["lights"]
+            }
+        ]
+    }
+}

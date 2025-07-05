@@ -1,0 +1,19 @@
+{
+  "d8Arlm_ui": {
+    "groups": {
+      "actions": { "name": "Actions" },
+      "debugs": { "name": "Debugs" }
+    },
+    "name": "Arlmenarum UI",
+    "binds": {
+      "openDefaultConfigPane" : {
+        "default": [{
+          "type" : "key",
+          "value" : "F5"
+        }],
+        "group": "debugs",
+        "name": "Default Mod Config Pane"
+      }
+    }
+  }
+} 

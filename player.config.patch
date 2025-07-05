@@ -1,0 +1,14 @@
+[
+  [
+    { 
+      "op" : "add",
+      "path" : "/genericScriptContexts/Arlmenarum_UI",
+      "value" : "/userInterface/interface.lua"
+    },
+    { 
+      "op" : "add",
+      "path" : "/genericScriptContexts/Arlmenarum_UI_Crafting",
+      "value" : "/d8Arlmenarum/player/craftingPlain/player.lua"
+    }
+  ]
+]

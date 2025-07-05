@@ -1,0 +1,23 @@
+{
+    "info" : "this list contain image for usage based on the first filter present in a category",
+    "plain" : {
+        "shortdescription" : "^#b9b5b2;Just you, your ingredients and your hands^reset;",
+        "icon" : "/items/active/weapons/fist/fisticon.png"
+    },
+    "armours" : {
+        "shortdescription" : "^#b9b5b2;Some protection ins't bad^reset;",
+        "icon" : "/interface/crafting/tabicon_armours.png"
+    },
+    "weapons" : {
+        "shortdescription" : "^#b9b5b2;Things that are dangerous to those who face you^reset;",
+        "icon" : "/interface/crafting/tabicon_weapons.png"
+    },
+    "consumables" : {
+        "shortdescription" : "^#b9b5b2;Foods, Drinks and other single use items^reset;",
+        "icon" : "/interface/crafting/tabicon_consumables.png"
+    },
+    "hazardgear" : {
+        "shortdescription" : "^#b9b5b2;Equipments to protect against the environment^reset;",
+        "icon" : "/interface/crafting/tabicon_epp.png"
+    }
+}

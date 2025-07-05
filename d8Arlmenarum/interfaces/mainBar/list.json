@@ -1,0 +1,143 @@
+{
+    "questLog" : {
+        "priority" : 1000000,
+        "action" : "togglePane",
+        "args" : ["QuestLog"],
+        "require" : [],
+
+        "base" : "/interface/quest.png",
+        "hover" : "/interface/questhover.png",
+        "open" : "/interface/questOpen.png",
+        "openHover" : "/interface/questhoverOpen.png",
+        "disabled" : "/interface/beamno.png",
+
+        "paneName" : "QuestLog",
+        "shotDescription" : "Quest",
+        "description" : "Your Quest Log"
+    },
+    "inventory" : {
+        "priority" : 999999,
+        "action" : "togglePane",
+        "args" : ["Inventory"],
+        "require" : [],
+
+        "base" : "/interface/inventory.png",
+        "hover" : "/interface/inventoryhover.png",
+        "open" : "/interface/inventoryopen.png",
+        "openHover" : "/interface/inventoryopenhover.png",
+        "disabled" : "/interface/beamno.png",
+        
+        "paneName" : "Inventory",
+        "shotDescription" : "Inventory",
+        "description" : "Your Inventory"
+    },
+    "craft" : {
+        "priority" : 999998,
+        "action" : "togglePane",
+        "args" : ["CraftingPlain"],
+        "require" : [],
+
+        "base" : "/interface/craftingbutton.png",
+        "hover" : "/interface/craftingbuttonOver.png",
+        "open" : "/interface/craftingopen.png",
+        "openHover" : "/interface/craftinghoverOpen.png",
+        "disabled" : "/interface/beamno.png",
+        
+        "paneName" : "CraftingPlain",
+        "shotDescription" : "Crafting",
+        "description" : "The Plain Crafting Pane"
+    },
+    "codex" : {
+        "priority" : 999997,
+        "action" : "togglePane",
+        "args" : ["Codex"],
+        "require" : [],
+
+        "base" : "/interface/codex.png",
+        "hover" : "/interface/codexhover.png",
+        "open" : "/interface/codexOpen.png",
+        "openHover" : "/interface/codexhoverOpen.png",
+        "disabled" : "/interface/beamno.png",
+        
+        "paneName" : "Codex",
+        "shotDescription" : "Codex",
+        "description" : "The Codex ^gray;Doesn't Support This Joke^reset;"
+    },
+    "collections" : {
+        "priority" : 999996,
+        "action" : "togglePane",
+        "args" : ["Collections"],
+        "require" : [],
+
+        "base" : "/interface/collections.png:base",
+        "hover" : "/interface/collections.png:hover",
+        "open" : "/interface/collections.png:open",
+        "openHover" : "/interface/collections.png:openHover",
+        "disabled" : "/interface/beamno.png",
+        
+        "paneName" : "Collections",
+        "shotDescription" : "Collection",
+        "description" : "The Collection Pane"
+    },
+    "mmUpgrade" : {
+        "priority" : 999995,
+        "action" : "togglePane",
+        "args" : ["MmUpgrade"],
+        "require" : ["hasItemInEssentialSlot"],
+
+        "base" : "/interface/mmupgrade.png:base",
+        "hover" : "/interface/mmupgrade.png:hover",
+        "open" : "/interface/mmupgrade.png:open",
+        "openHover" : "/interface/mmupgrade.png:openHover",
+        "disabled" : "/interface/mmupgrade.png:disabled",
+        
+        "paneName" : "MmUpgrade",
+        "shotDescription" : "Matter Manipulator Upgrade",
+        "description" : "Upgrade Your Matter Manipulator Capability."
+    },
+    "deploy" : {
+        "priority" : 999994,
+        "action" : "deploy",
+        "args" : [],
+        "requireCond" : "all",
+        "require" : ["canBeamDown", "canDeploy"],
+        "showWhen" : ["inShip"],
+
+        "base" : "/interface/deploy.png",
+        "hover" : "/interface/deployhover.png",
+        "disabled" : "/interface/beamno.png",
+        
+        "shotDescription" : "Deploy",
+        "description" : "Deploy to the orbited world with your mech."
+    },
+    "beam" : {
+        "priority" : 999993,
+        "action" : "beamDown",
+        "args" : [],
+        "requireCond" : "any",
+        "require" : ["canBeamDown"],
+        "showWhen" : ["inShip"],
+
+        "base" : "/interface/beamdown.png",
+        "hover" : "/interface/beamdownhover.png",
+        "disabled" : "/interface/beamno.png",
+        
+        "shotDescription" : "Beam Down",
+        "description" : "Beam down to the orbited world."
+    },
+    "beamUp" : {
+        "priority" : 999993,
+        "action" : "beamUp",
+        "args" : [],
+        "requireCond" : "all",
+        "require" : ["canBeamUp"],
+        "showWhen" : ["notInOwnShip"],
+
+        "base" : "/interface/beamup.png",
+        "hover" : "/interface/beamuphover.png",
+        "disabled" : "/interface/beamno.png",
+        
+        "shotDescription" : "Beam Up",
+        "description" : "Not Specifying Ship in case a mod change what it does."
+    }
+}
