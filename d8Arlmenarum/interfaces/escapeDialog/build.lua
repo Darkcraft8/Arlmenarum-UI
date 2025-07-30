@@ -1,25 +1,32 @@
 require "/d8Arlmenarum/interfaces/config.lua"
 require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
-
+-- this build script is meant for this specific pane...
 function init()
-    local paneCfg = ArlmUI.getPane("EscapeDialogOpen", "/d8Arlmenarum/interfaces/escapeDialog/vanilla/gui.config")
+    local basePane = config.getParameter("basePane")
+    local paneCfg
+    if basePane then
+        paneCfg = root.assetJson(basePane)
+    else
+        paneCfg = ArlmUI.getPane("EscapeDialogOpen", "/d8Arlmenarum/interfaces/escapeDialog/vanilla/gui.config")
+    end
     local arlmUICFG = ArlmUI.getConfig()
 
-    if paneCfg.gui.gameCredit then
+    if paneCfg.gui.creditLayout.children.gameCredit then
         local curYPos = 0
-        for index, stringText in ipairs(arlmUICFG.gameCredit or {}) do
+        for index, stringText in pairs(arlmUICFG.gameCredit or {}) do
             local stringText = ArlmUI.localize(stringText)
-            local stringSize = D8Tooltip:getStringSize(stringText, paneCfg.gui.gameCredit.wrapWidth, 7.5, "customName")
+            local stringSize = D8Tooltip:getStringSize(stringText, paneCfg.gui.creditLayout.children.gameCredit.wrapWidth, 7.5, "customName")
             curYPos = curYPos + stringSize[2]
-            paneCfg.gui.gameCredit.children[index] = {
+            local gui = {
                 type = "label",
                 position = {2, -(curYPos)},
                 hAnchor = "left",
                 vAnchor = "bottom",
                 fontSize = 6,
-                wrapWidth = paneCfg.gui.gameCredit.wrapWidth,
+                wrapWidth = paneCfg.gui.creditLayout.children.gameCredit.wrapWidth,
                 value = stringText
             }
+            paneCfg.gui.creditLayout.children.gameCredit.children[index] = gui
         end
     end
 
@@ -37,7 +44,7 @@ function init()
     end
 
     if config.getParameter("initCreditToggle") ~= nil then
-        paneCfg.gui.creditToggle.checked = config.getParameter("initCreditToggle")
+        paneCfg.gui.creditLayout.children.creditToggle.checked = config.getParameter("initCreditToggle")
     end
 
     player.interact("scriptPane", paneCfg)

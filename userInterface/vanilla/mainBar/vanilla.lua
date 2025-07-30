@@ -32,7 +32,7 @@ end
 update = function(dt)
     ArlmUI.update(dt)
     if not status.statusProperty("Arlmenarum_UI_showHUD") then uninit() return end
-    if not player.getProperty("Arlmenarum_UI_openedScriptPane")[config.getParameter("boundPaneName")] then uninit() return end
+    if not player.getProperty("Arlmenarum_UI_shouldBeOpen")[config.getParameter("boundPaneName")] then uninit() return end
     clickEvent = nil
     populate()
     if confirmUpdate() then
@@ -128,7 +128,7 @@ populate = function(startIndex)
                                 paneIsOpen = true
                             end
                         elseif string.lower(val.type) == "scriptpane" then
-                            if player.getProperty("Arlmenarum_UI_openedScriptPane")[val.identifier or val.pane] then
+                            if player.getProperty("Arlmenarum_UI_shouldBeOpen")[val.identifier or val.pane] then
                                 image = val.open
                                 paneIsOpen = true
                             end

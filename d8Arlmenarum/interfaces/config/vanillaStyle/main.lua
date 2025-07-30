@@ -3,6 +3,7 @@ require "/scripts/vec2.lua"
 require "/scripts/util.lua"
 require "/d8Arlmenarum/interfaces/config/main.lua"
 require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
+require "/d8Arlmenarum/interfaces/escapeDialog/requirement.lua"
 
 local _init = init
 local _update = update
@@ -107,12 +108,12 @@ end
 
 function init()
     if _init then _init() end
-    widget.clearListItems("gameCredit.list")
+    widget.clearListItems("creditLayout.gameCredit.list")
     widget.clearListItems("btnList.list")
     populateCategory()
     
     if config.getParameter("creditParts", {})[1] then
-        creditHidden = not widget.getChecked("creditToggle")
+        creditHidden = not widget.getChecked(config.getParameter("creditToggle", "creditToggle"))
     end
     if creditHidden then creditOffsetStrength = 1 else creditOffsetStrength = 0 end
 
@@ -130,7 +131,7 @@ function update(dt)
     if _update then _update(dt) end
     
     if config.getParameter("creditParts", {})[1] then
-        creditHidden = not widget.getChecked("creditToggle")
+        creditHidden = not widget.getChecked(config.getParameter("creditToggle", "creditToggle"))
     end
 
     if coPopulate then
@@ -234,12 +235,12 @@ function populateCategory() -- should only need to be called once
         return (a.priority or a.buttonName.stringText) < (b.priority or b.buttonName.stringText)
     end)
     coPopulate = coroutine.create(populate)
-    coroutine.resume(coPopulate, "gameCredit.list", list, true)
+    coroutine.resume(coPopulate, "creditLayout.gameCredit.list", list, true)
     --populate(listWidget, list)
 end
 local loadedScript = {}
 function categorySelected()
-    local list = "gameCredit.list"
+    local list = "creditLayout.gameCredit.list"
     local selected = widget.getListSelected(list)
 
     if selected then
@@ -283,27 +284,20 @@ function populateOption(paneName, optionList, data) --
     local list = {}
     widget.setText("subTitleLbl", ArlmUI.localize("<arlmUI_Config_ListsubTitle>"))
     for _, cfg in ipairs(optionList or prevOptionList) do 
-        local add = {
-            buttonName = {
-                type = "label",
-                stringText = cfg.shortDescription or cfg.name or ""
-            },
-            data = {
-                resetAfterSelection = (data or prevOptionData).resetAfterSelection,
-                tooltipText = cfg.description,
-                path = cfg.path
+        if shouldAdd(cfg) then
+            local add = {
+                buttonName = {
+                    type = "label",
+                    stringText = cfg.shortDescription or cfg.name or ""
+                },
+                data = {
+                    resetAfterSelection = (data or prevOptionData).resetAfterSelection,
+                    tooltipText = cfg.description,
+                    path = cfg.path
+                }
             }
-        }
-        --[[
-            if not (searchString == "") or not searchString then
-                table.insert(list, add)
-            else
-                if string.find(add.buttonName.stringText,  searchString) then
-                    table.insert(list, add)
-                end
-            end
-        ]]
-        table.insert(list, add)
+            table.insert(list, add)
+        end
     end
     
     table.sort(list, function(a, b)
@@ -356,7 +350,7 @@ function back()
     coPopulate = coroutine.create(function()
         if ArlmUI.getPane("EscapeDialog", "/d8Arlmenarum/interfaces/escapeDialog/escapeDialog.opener", true) == "/d8Arlmenarum/interfaces/escapeDialog/escapeDialog.opener" then
             local cfg = ArlmUI.getPane("EscapeDialog", "/d8Arlmenarum/interfaces/escapeDialog/escapeDialog.opener")
-            cfg.initCreditToggle = widget.getChecked("creditToggle")
+            cfg.initCreditToggle = widget.getChecked(config.getParameter("creditToggle", "creditToggle"))
             cfg.paneName = "EscapeDialog"
             player.interact("scriptPane", cfg)
         else
@@ -387,12 +381,12 @@ function createTooltip(mousePosition)
             
             local data = widget.getData("btnList.list." .. index)
             if data then tooltipText = D8Tooltip:text(data.tooltipText) or data.tooltipText end
-        elseif string.find(widgetName, ".gameCredit.list.") then
-            local index = string.gsub(widgetName, ".gameCredit.list.", "")
+        elseif string.find(widgetName, ".creditLayout.gameCredit.list.") then
+            local index = string.gsub(widgetName, ".creditLayout.gameCredit.list.", "")
             index = string.gsub(index, ".background", "")
             index = string.gsub(index, ".buttonName", "")
             
-            local data = widget.getData("gameCredit.list." .. index)
+            local data = widget.getData("creditLayout.gameCredit.list." .. index)
             if data then tooltipText = D8Tooltip:text(data.tooltipText) or data.tooltipText end
         elseif widget.getData(string.gsub(widgetName, "%.", "")) then
             local data = widget.getData(string.gsub(widgetName, "%.", ""))
@@ -403,7 +397,23 @@ function createTooltip(mousePosition)
     return tooltipText
 end
 
--- Layout
+function shouldAdd(cfg)
+    if not cfg.require then return true end
+    local name = cfg.shortDescription or cfg.name or ""
+    local shouldAddResult = true
+    for _, r in pairs(cfg.require) do 
+        local rResult = requirement[r.command](table.unpack(r.args))
+        --sb.logInfo("%s : %s = %s", name, r.command, rResult)
+        if r.invert and rResult then
+            return false
+        elseif not rResult then
+            return false
+        end
+    end
+    return shouldAddResult
+end
+
+-- Layout | Need More Work To Be Done
     function layout_checkbox(buttonName)
         local data = widget.getData(widgetName)
         if data then

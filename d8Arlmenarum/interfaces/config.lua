@@ -53,10 +53,19 @@ end
 function ArlmUI.getPane(paneName, defaultValue, returnPath)
     local arlmUICFG = ArlmUI.getConfig()
     local paneCfg = (arlmUICFG.customPane[paneName] or arlmUICFG.customBoundPane[paneName] or defaultValue)
-    if paneCfg ~= "vanilla" then 
+    
+    if paneCfg ~= "vanilla" then
+
         if returnPath or type(paneCfg) ~= "string" then
             return paneCfg
         else
+            if not root.assetData(paneCfg) then
+                paneCfg = defaultValue
+                if paneCfg == "vanilla" then
+                    return paneCfg
+                end
+            end
+            
             return root.assetJson(paneCfg)
         end
     else
@@ -67,12 +76,15 @@ end
 function ArlmUI.openPane(paneName, defaultValue)
     local paneCfg = ArlmUI.getPane(paneName, defaultValue)
     if not paneCfg then return end
-    local temp = player.getProperty("Arlmenarum_UI_openedScriptPane") or {} -- allow pane to close themselves with a toggle...
+    local temp = player.getProperty("Arlmenarum_UI_shouldBeOpen") or {} -- allow pane to close themselves with a toggle...
     temp[paneName] = true
-    player.setProperty("Arlmenarum_UI_openedScriptPane", temp)
+    player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
+    
     if paneCfg ~= "vanilla" then
         paneCfg.boundPaneName = paneName
-        player.interact("scriptPane", paneCfg)
+        if not (player.getProperty("Arlmenarum_UI_openedScriptPane") or {})[paneName] then
+            player.interact("scriptPane", paneCfg)
+        end
     else
         if boundPane[paneName] then
             if not boundPane[paneName]["isDisplayed"]() then
@@ -87,9 +99,9 @@ end
 function ArlmUI.closePane(paneName, defaultValue)
     local paneCfg = ArlmUI.getPane(paneName, defaultValue)
     if not paneCfg then return end
-    local temp = player.getProperty("Arlmenarum_UI_openedScriptPane") or {} -- allow pane to close themselves with a toggle...
+    local temp = player.getProperty("Arlmenarum_UI_shouldBeOpen") or {} -- allow pane to close themselves with a toggle...
     temp[paneName] = false
-    player.setProperty("Arlmenarum_UI_openedScriptPane", temp)
+    player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
     if paneCfg ~= "vanilla" then
         if boundPane[paneName] then
             if boundPane[paneName]["isDisplayed"]() then
@@ -106,11 +118,11 @@ function ArlmUI.togglePane(paneName, defaultValue, addToggler)
     local paneCfg = ArlmUI.getPane(paneName, defaultValue)
     if not paneCfg then return end
     if paneCfg ~= "vanilla" then
-        local temp = player.getProperty("Arlmenarum_UI_openedScriptPane") or {}
+        local temp = player.getProperty("Arlmenarum_UI_shouldBeOpen") or {}
         if not temp[paneName] then
             if addToggler then
                 temp[paneName] = true
-                player.setProperty("Arlmenarum_UI_openedScriptPane", temp)
+                player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
                 if paneCfg ~= "vanilla" then
                     paneCfg.boundPaneName = paneName
                     local togglerPath = "/d8Arlmenarum/interfaces/mainBar/toggle.lua"
@@ -133,7 +145,7 @@ function ArlmUI.togglePane(paneName, defaultValue, addToggler)
             end
         else
             temp[paneName] = false
-            player.setProperty("Arlmenarum_UI_openedScriptPane", temp)
+            player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
         end
     else
         if boundPane[paneName]["isDisplayed"]() then
@@ -146,7 +158,7 @@ end
 
 function ArlmUI.isOpen(paneName)
     if ArlmUI.getPane(paneName) ~= "vanilla" then
-        return (player.getProperty("Arlmenarum_UI_openedScriptPane") or {})[paneName]
+        return (player.getProperty("Arlmenarum_UI_shouldBeOpen") or {})[paneName], (player.getProperty("Arlmenarum_UI_openedScriptPane") or {})[paneName]
     elseif boundPane[paneName] then
         return boundPane[paneName]["isDisplayed"]()
     end
@@ -154,7 +166,7 @@ end
 
 function ArlmUI.messageSelf(...)
     if world then
-        world.sendEntityMessage(player.id(), ...)
+        return world.sendEntityMessage(player.id(), ...)
     else
         sb.logWarn("World Table Not Available")
     end

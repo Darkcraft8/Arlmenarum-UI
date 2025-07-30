@@ -13,15 +13,13 @@ local defaultCreditPos = {}
 function init()
     if _init then _init() end
     if config.getParameter("creditParts", {})[1] then
-        creditHidden = not widget.getChecked("creditToggle")
+        creditHidden = not widget.getChecked(config.getParameter("creditToggle", "creditToggle"))
     end
     if creditHidden then creditOffsetStrength = 1 else creditOffsetStrength = 0 end
     for _, partName in ipairs(config.getParameter("creditParts", {})) do 
-        if vec2.eq(widget.getPosition(partName), {0, 0}) then
-            defaultCreditPos[partName] = widget.getSize(partName)
-        else
-            defaultCreditPos[partName] = widget.getPosition(partName)
-        end
+        local pos = widget.getPosition(partName)
+        if not pos then sb.logInfo("couldn't get %s position", partName) end
+        defaultCreditPos[partName] = widget.getPosition(partName)
     end
     creditPos()
 end
@@ -30,7 +28,7 @@ function update(dt)
     if _update then _update(dt) end
     
     if config.getParameter("creditParts", {})[1] then
-        creditHidden = not widget.getChecked("creditToggle")
+        creditHidden = not widget.getChecked(config.getParameter("creditToggle", "creditToggle"))
     end
     creditPos(dt)
 end

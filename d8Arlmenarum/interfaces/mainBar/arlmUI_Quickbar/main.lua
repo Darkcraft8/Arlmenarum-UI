@@ -150,7 +150,7 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
 
     function update(dt)
         if not status.statusProperty("Arlmenarum_UI_showHUD") then uninit() return end
-        if not player.getProperty("Arlmenarum_UI_openedScriptPane")[config.getParameter("boundPaneName")] then uninit() return end
+        if not player.getProperty("Arlmenarum_UI_shouldBeOpen")[config.getParameter("boundPaneName")] then uninit() return end
         if buttonList then
             --sb.setLogMap("QuickBar Timer ", configUpdateTimer)
             if configUpdateTimer > 0 then configUpdateTimer = configUpdateTimer - dt else

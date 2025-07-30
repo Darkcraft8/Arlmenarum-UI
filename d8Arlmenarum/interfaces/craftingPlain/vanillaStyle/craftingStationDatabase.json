@@ -2,6 +2,7 @@
     "plain" : {
         "note" : "it get updated on pane init",
         "plain" : true,
+        "priority" : 10000,
         "shortdescription" : " Basic Crafting",
         "description" : " ^#b9b5b2;Just you, your ingredients and your hands ^green;[C]",
         "icon" : "/interface/crafting/craftingicon.png",
@@ -10,27 +11,25 @@
             {
                 "shortdescription" : "All",
                 "icon" : "/items/active/weapons/fist/fisticon.png",
-                "filter" : ["plain"]
-            },
+                "filter" : ["plain"],
+                "requiresBlueprint" : true
+            }
+        ]
+    },
+    "all" : {
+        "note" : "was used to test the scrollArea Resizer.",
+        "plain" : false,
+        "priority" : -10000,
+        "shortdescription" : " EVERYTHING",
+        "description" : " ^#b9b5b2;^set;It every recipe with the ^red;all^reset; group",
+        "icon" : "/interface/crafting/craftingicon.png",
+        "filter" : ["all"],
+        "category" : [
             {
-                "shortdescription" : "Materials",
+                "shortdescription" : "All",
                 "icon" : "/items/active/weapons/fist/fisticon.png",
-                "filter" : ["materials"]
-            },
-            {
-                "shortdescription" : "Objects",
-                "icon" : "/items/active/weapons/fist/fisticon.png",
-                "filter" : ["objects"]
-            },
-            {
-                "shortdescription" : "Other",
-                "icon" : "/items/active/weapons/fist/fisticon.png",
-                "filter" : ["other"]
-            },
-            {
-                "shortdescription" : "Lights",
-                "icon" : "/items/active/weapons/fist/fisticon.png",
-                "filter" : ["lights"]
+                "filter" : ["all"],
+                "requiresBlueprint" : false
             }
         ]
     }

@@ -20,7 +20,7 @@
     --
     local defaultCfg = {
         visible = {
-            EscapeDialog = true, -- this is the escape menu... every other script are paused when open in singleplayer... can't add btn -_-
+            EscapeDialog = true, -- this is the escape menu... every other script are paused when open in singleplayer -_-
             Inventory = true,
             Codex = true,
             Cockpit = true,
@@ -32,7 +32,7 @@
             JoinRequest = true,
             Options = true, -- this is the option menu... same problems as the escape menu...
             QuestLog = true,
-            ActionBar = true, -- affect both the toolbar and player stat
+            ActionBar = true, -- affect both the toolbar and player stat ?
             TeamBar = true,
             StatusPane = true,
             Chat = true,
