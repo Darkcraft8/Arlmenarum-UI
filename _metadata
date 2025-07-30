@@ -6,7 +6,7 @@
   "name" : "d8Arlmenarum_UI",
   "priority" : 8999,
   "include" : [],
-  "require" : ["d8_sharedFiles"],
+  "require" : ["d8_sharedFiles", "d8Arlmenarum_System"],
   "tags" : "Miscellaneous|Dungeons|Mechanics",
   "version" : "Dev:0.1.0",
   "scripts": {}
