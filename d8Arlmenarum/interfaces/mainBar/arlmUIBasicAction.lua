@@ -6,6 +6,10 @@ action.playerInteract = function(interactionType, config, playerIsSource)
     end
 end
 
+action.toggleBoundPane = function(paneName)
+    ArlmUI.toggleBoundPane(paneName)
+end
+
 action.togglePane = function(paneName, defaultValueOrPanePath)
     ArlmUI.togglePane(paneName, defaultValueOrPanePath, true)
 end

@@ -1,7 +1,7 @@
 {
     "questLog" : {
         "priority" : 1000000,
-        "action" : "togglePane",
+        "action" : "toggleBoundPane",
         "args" : ["QuestLog"],
         "require" : [],
 
@@ -17,7 +17,7 @@
     },
     "inventory" : {
         "priority" : 999999,
-        "action" : "togglePane",
+        "action" : "toggleBoundPane",
         "args" : ["Inventory"],
         "require" : [],
 
@@ -33,7 +33,7 @@
     },
     "craft" : {
         "priority" : 999998,
-        "action" : "togglePane",
+        "action" : "toggleBoundPane",
         "args" : ["CraftingPlain"],
         "require" : [],
 
@@ -49,7 +49,7 @@
     },
     "codex" : {
         "priority" : 999997,
-        "action" : "togglePane",
+        "action" : "toggleBoundPane",
         "args" : ["Codex"],
         "require" : [],
 
@@ -65,7 +65,7 @@
     },
     "collections" : {
         "priority" : 999996,
-        "action" : "togglePane",
+        "action" : "toggleBoundPane",
         "args" : ["Collections"],
         "require" : [],
 
@@ -81,9 +81,15 @@
     },
     "mmUpgrade" : {
         "priority" : 999995,
-        "action" : "togglePane",
+        "action" : "toggleBoundPane",
         "args" : ["MmUpgrade"],
-        "require" : ["hasItemInEssentialSlot"],
+        "require" : [
+            {
+                "command" : "hasCompletedIntro",
+                "invert" : false,
+                "args" : []
+            }
+        ],
 
         "base" : "/interface/mmupgrade.png:base",
         "hover" : "/interface/mmupgrade.png:hover",
@@ -100,7 +106,7 @@
         "action" : "deploy",
         "args" : [],
         "requireCond" : "all",
-        "require" : ["canBeamDown", "canDeploy"],
+        "require" : ["canDeploy"],
         "showWhen" : ["inShip"],
 
         "base" : "/interface/deploy.png",

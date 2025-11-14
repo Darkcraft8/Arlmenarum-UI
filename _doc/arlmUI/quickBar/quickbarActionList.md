@@ -7,6 +7,9 @@
 #### togglePane | (paneName, defaultValueOrPanePath)
   This action will toggle the pane registered to that name in the framework, if it a scripted pane(with the exception of the manipulator upgrade and collection panes) then a small script will be added at the end that will allow to close the pane using the quickbar.
 
+#### toggleBoundPane | (paneName)
+  This action will toggle the bound pane of the same name... using this is better for boundPanes due to some due icky with the togglePane function
+
 #### beamUp | ()
   as it same inplies this action will execute `player.warp("ownShip", "beam", false)`.
 

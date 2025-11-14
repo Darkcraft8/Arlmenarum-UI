@@ -23,6 +23,11 @@
             "op" : "add",
             "path" : "/arlmUI_Config_ListsubTitle",
             "value" : "SELECT THE REPLACEMENT PANE OR DEFAULT"
+        },
+        { 
+            "op" : "add",
+            "path" : "/arlmUI_SaveAndQuitMessage",
+            "value" : "This ins't an error, you just disconnected through the escape dialog."
         }
     ]
 ]

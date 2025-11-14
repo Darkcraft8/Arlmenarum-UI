@@ -1,6 +1,8 @@
 -- Crafting System that allow the player to do other thing while the items craft themselves
 require "/scripts/util.lua"
+require "/d8Arlmenarum/System/vanilla/util/recipe.lua"
 crafting = {}
+local currenciesConfig
 local craftingStorage = {
     coGiveBacks = {},
     curRecipe = {
@@ -21,13 +23,10 @@ local craftingStorage = {
 }
 local itemConfigStorage = {}
 local maxNumberOfActiveCraft = 20
-local returnItemName = function(item)
-    return item.item or item.name or item.itemName or item[1] or item
-end
 local function getshortdescription(item)
     local itemName = item 
     if type(itemName) == "table" then
-        itemName = returnItemName(item)
+        itemName = arlm_recipeFunc.itemName(item)
     end
     if not itemName then pcall(sb.logError, "coudln't find shordescription for %s", item) return "AssetMissing" end
     if not itemConfigStorage[itemName] then
@@ -53,6 +52,7 @@ function crafting.init()
     end)
     message.setHandler("ArlmUI_Crafting_Has", function(_, isLocal, recipe)
         if not isLocal then return end
+
         local identifier = ""
         if type(recipe) == "table" and not recipe.id then
             identifier = identifier..sb.printJson(recipe.input)
@@ -60,9 +60,12 @@ function crafting.init()
             identifier = identifier..sb.printJson(recipe.output)
         elseif type(recipe) == "string" then
             identifier = recipe
-        elseif recipe.id then
-            identifier = recipe.id
+        elseif recipe then
+			if recipe.id then 
+				identifier = recipe.id
+			end
         end
+
         if craftingStorage.curRecipe[identifier] then
             local returned = {
                 time = craftingStorage.curRecipe[identifier].time,
@@ -73,12 +76,14 @@ function crafting.init()
             return false
         end
     end)
+
     local playerSave = player.getProperty("ArlmUI_Crafting")
     if not playerSave then playerSave = {} end
     craftingStorage.curRecipe = playerSave.curRecipe or {}
     craftingStorage.coGiveBacks = playerSave.coGiveBacks or {}
     
     defaultMaxStack = root.assetJson("/items/defaultParameters.config:defaultMaxStack") or defaultMaxStack
+    currenciesConfig = root.assetJson("/currencies.config")
 end
 
 function crafting.update(dt)
@@ -123,12 +128,13 @@ function crafting.update(dt)
 
     if craftingStorage.coGiveBacks then
         local mult = 10000 -- how many `item` are given per execution, it clamped between the current amount left, the max stack, and the multiplyer, it use the smallest of these
+        
         for id, cfg in pairs(craftingStorage.coGiveBacks or {}) do
-            
+            --sb.logInfo("%s : %s", id, cfg)
             local hasItemLeft = false
             for shortdesc, item in pairs(cfg.item or {}) do
                 hasItemLeft = true
-                local itemName = returnItemName(item)
+                local itemName = arlm_recipeFunc.itemName(item)
                 local gAmount = math.min(item.count, 1 * mult, (item.parameters or {}).maxStack or itemConfigStorage[itemName].config.maxStack or defaultMaxStack )
 
                 player.giveItem({
@@ -152,7 +158,14 @@ function crafting.update(dt)
                 hasCurrencyLeft = true
                 if amount > 0 then
                     local gAmount = math.min(amount, 1 * mult)
-                    player.addCurrency(currency, gAmount)
+                    --sb.logInfo("%s", currency, player.currency(currency))
+                    --player.addCurrency(currency, gAmount)
+                    local representativeItem = currenciesConfig[currency]["representativeItem"]
+                    player.giveItem({
+                        name = representativeItem,
+                        count = gAmount
+                    })
+                    --sb.logInfo("%s", currency, player.currency(currency))
                     craftingStorage.coGiveBacks[id]["currency"][currency] = amount - gAmount
                 else
                     craftingStorage.coGiveBacks[id]["currency"][currency] = nil
@@ -164,7 +177,7 @@ function crafting.update(dt)
             if not hasCurrencyLeft then
                 craftingStorage.coGiveBacks[id]["currency"] = nil
             end
-
+            --sb.logInfo("%s, %s", (craftingStorage.coGiveBacks[id]["currency"] or craftingStorage.coGiveBacks[id]["item"]), not (craftingStorage.coGiveBacks[id]["currency"] or craftingStorage.coGiveBacks[id]["item"]))
             if not (craftingStorage.coGiveBacks[id]["currency"] or craftingStorage.coGiveBacks[id]["item"]) then
                 craftingStorage.coGiveBacks[id] = nil
             end
@@ -178,6 +191,7 @@ function crafting.uninit()
     playerSave.coGiveBacks = craftingStorage.coGiveBacks
     player.setProperty("ArlmUI_Crafting", playerSave)
 end
+
 function crafting.addCraft(recipe)
     local identifier = ""
     if recipe.id then
@@ -192,16 +206,18 @@ function crafting.addCraft(recipe)
     if player.isAdmin() then
         recipe.duration = 0
     end
+    recipe.input, recipe.currencyInputList = arlm_recipeFunc.inputDescriptor(recipe.input, recipe.currencyInputList)
     for i = 1, recipe.time do
         if not player.isAdmin() then
             for _, item in pairs(recipe.input or {}) do
                 local consumed = player.consumeItem(item, true, recipe.matchInputParameters)
                 if not consumed then
-                    local itemName = returnItemName(item)
+                    local itemName = arlm_recipeFunc.itemName(item)
                     if not itemConfigStorage[itemName] then
                         itemConfigStorage[itemName] = root.itemConfig(itemName)
                     end
-                    local currency = itemConfigStorage[itemName].config.currency or itemConfigStorage[itemName].parameters.currency
+
+                    local currency = arlm_recipeFunc.configParameter(item, "currency")
                     if currency then
                         player.consumeCurrency(currency, item.count)
                     end
@@ -232,97 +248,51 @@ function crafting.removeCraft(recipe, amount, all)
 
     if craftingStorage.curRecipe[identifier] then
         if not craftingStorage.coGiveBacks then craftingStorage.coGiveBacks = {} end
-        --[[
-        craftingStorage.coGiveBacks[identifier] = coroutine.create(function(recipe, amount, all, identifier)
-            local recipe, amount, all, identifier = recipe, amount, all, identifier
-            local giveBackTime = craftingStorage.curRecipe[identifier].time
-            if all then
-                for i = 1, giveBackTime do 
-                    for _, item in pairs(recipe.input or {}) do
-                        player.giveItem(item)
-                    end
-                    for name, amount in pairs(recipe.currencyInputs or {}) do
-                        player.addCurrency(name, amount)
-                    end
-                    coroutine.yield()
-                end
-            else
-                for i = 1, amount do 
-                    for _, item in pairs(recipe.input or {}) do
-                        player.giveItem(item)
-                    end
-                    for name, amount in pairs(recipe.currencyInputs or {}) do
-                        player.addCurrency(name, amount)
-                    end
-                    giveBackTime = giveBackTime - 1
-                    coroutine.yield()
-                end
-            end
-        end)
-        coroutine.resume(craftingStorage.coGiveBacks[identifier], recipe, amount, all, identifier)
-        ]]
 
         craftingStorage.coGiveBacks[identifier] = craftingStorage.coGiveBacks[identifier] or {}
         craftingStorage.coGiveBacks[identifier]["item"] = craftingStorage.coGiveBacks[identifier]["item"] or {}
         craftingStorage.coGiveBacks[identifier]["currency"] = craftingStorage.coGiveBacks[identifier]["currency"] or {}
-        
-        for _, item in pairs(craftingStorage.curRecipe[identifier].input or {}) do 
-            local itemName = returnItemName(item)
-            if not itemConfigStorage[itemName] then
-                itemConfigStorage[itemName] = root.itemConfig(itemName)
-            end
-            local currency = itemConfigStorage[itemName].config.currency or itemConfigStorage[itemName].parameters.currency
-            local category = "item"
-            if currency then
-                category = "currency"
-                if not craftingStorage.coGiveBacks[identifier][category][currency] then craftingStorage.coGiveBacks[identifier][category][currency] = 0 end
-                if all then
-                    craftingStorage.coGiveBacks[identifier][category][currency] = item.count
+        local _input, _currencyInputList = arlm_recipeFunc.inputDescriptor(craftingStorage.curRecipe[identifier].input, craftingStorage.curRecipe[identifier].currencyInputList)
+        --sb.logInfo("%s | %s, %s", identifier, _input, _currencyInputList)
+        local category = "item"
+        for _, item in pairs(_input or {}) do 
+            
+            local itemName = arlm_recipeFunc.itemName(item)            
+            if not craftingStorage.coGiveBacks[identifier][category] then craftingStorage.coGiveBacks[identifier][category] = {} end
+            
+            if all then
+                if craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)] then
+                    craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)]["count"] = craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)]["count"] + (item.count * craftingStorage.curRecipe[identifier]["time"])
                 else
-                    craftingStorage.coGiveBacks[identifier][category][currency] = item.count * (amount or 1)
-                end
-            else
-                if not craftingStorage.coGiveBacks[identifier][category] then craftingStorage.coGiveBacks[identifier][category] = {} end
-
-                if all then
-                    if craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)] then
-                        craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)]["count"] = craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)]["count"] + (item.count * craftingStorage.curRecipe[identifier]["time"])
-                    else
-                        craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)] = {
-                            name = itemName,
-                            count = (item.count or item[2] or 1) * craftingStorage.curRecipe[identifier]["time"],
-                            parameters = item.parameters
-                        }
-                    end
-                else
-                    local _item = {
+                    craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)] = {
                         name = itemName,
-                        count = (item.count or item[2] or 1) * (amount or 1),
+                        count = (item.count or item[2] or 1) * craftingStorage.curRecipe[identifier]["time"],
                         parameters = item.parameters
                     }
-                    if craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)] then
-                        craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)]["count"] = craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)]["count"] + _item.count
-                    else
-                        craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)] = _item
-                    end
+                end
+            else
+                local _item = {
+                    name = itemName,
+                    count = (item.count or item[2] or 1) * (amount or 1),
+                    parameters = item.parameters
+                }
+                if craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)] then
+                    craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)]["count"] = craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)]["count"] + _item.count
+                else
+                    craftingStorage.coGiveBacks[identifier][category][getshortdescription(item)] = _item
                 end
             end
             
-            
         end
-        
-        for a, b in pairs(craftingStorage.curRecipe[identifier].currencyInputs or {}) do 
-            local category = "currency"
+        category = "currency"
+        for a, b in pairs(_currencyInputList or {}) do
             if all then
                 craftingStorage.coGiveBacks[identifier][category][a] = b * craftingStorage.curRecipe[identifier]["time"]
             else
                 craftingStorage.coGiveBacks[identifier][category][a] = b * (amount or 1)
             end
         end
-
-        --craftingStorage.coGiveBacks[identifier].all = all
-        --craftingStorage.coGiveBacks[identifier].amount = amount or 1
-        --craftingStorage.coGiveBacks[identifier]._time = craftingStorage.curRecipe[identifier].time
+        --sb.logInfo("%s | %s", identifier, craftingStorage.coGiveBacks[identifier])
         if all then
             craftingStorage.curRecipe[identifier] = nil
         else
@@ -343,5 +313,4 @@ end
 
 function uninit()
     crafting.uninit()
-
 end

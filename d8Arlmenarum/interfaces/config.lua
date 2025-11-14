@@ -28,7 +28,12 @@ function ArlmUI.getConfig(reset)
     if (not configFile) or reset then
         configFile = {}
         root.setConfiguration("arlmenarumUI", {})
+    end
+    if not player.getProperty("Arlmenarum_UI_openedScriptPane") then
         player.setProperty("Arlmenarum_UI_openedScriptPane", {})
+    end
+    if not player.getProperty("Arlmenarum_UI_shouldBeOpen") then
+        player.setProperty("Arlmenarum_UI_shouldBeOpen", {})
     end
 
     for paneName, defaultValue in pairs(root.assetJson("/arlmenarumUI.config").customBoundPane) do
@@ -60,12 +65,13 @@ function ArlmUI.getPane(paneName, defaultValue, returnPath)
             return paneCfg
         else
             if not root.assetData(paneCfg) then
+                sb.logInfo("couldn't find paneCfg %s Data, using defaultValue %s", paneCfg, defaultValue)
                 paneCfg = defaultValue
                 if paneCfg == "vanilla" then
                     return paneCfg
                 end
             end
-            
+
             return root.assetJson(paneCfg)
         end
     else
@@ -73,15 +79,33 @@ function ArlmUI.getPane(paneName, defaultValue, returnPath)
     end
 end
 
+function ArlmUI.setClosed(paneName)
+    local temp = player.getProperty("Arlmenarum_UI_openedScriptPane") or {} -- say if a pane is open
+    temp[paneName] = false
+    player.setProperty("Arlmenarum_UI_openedScriptPane", temp)
+
+    temp = player.getProperty("Arlmenarum_UI_dismissScriptPane") or {} -- say if a pane should dismiss itself
+    temp[paneName] = false
+    player.setProperty("Arlmenarum_UI_dismissScriptPane", temp)
+end
+
+function ArlmUI.dismissPane(paneName) -- should something like this in a script : if (player.getProperty("Arlmenarum_UI_dismissScriptPane") or {})[boundPaneName] then pane.dismiss() end
+    local temp = player.getProperty("Arlmenarum_UI_dismissScriptPane") or {} -- say if a pane should dismiss itself
+    temp[paneName] = true
+    player.setProperty("Arlmenarum_UI_dismissScriptPane", temp)
+end
+
 function ArlmUI.openPane(paneName, defaultValue)
     local paneCfg = ArlmUI.getPane(paneName, defaultValue)
     if not paneCfg then return end
     local temp = player.getProperty("Arlmenarum_UI_shouldBeOpen") or {} -- allow pane to close themselves with a toggle...
-    temp[paneName] = true
-    player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
     
     if paneCfg ~= "vanilla" then
+        temp[paneName] = true
+        player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
+
         paneCfg.boundPaneName = paneName
+        sb.setLogMap("ArlmUI Config", "Pane %s is open %s", paneName, (player.getProperty("Arlmenarum_UI_openedScriptPane") or {})[paneName])
         if not (player.getProperty("Arlmenarum_UI_openedScriptPane") or {})[paneName] then
             player.interact("scriptPane", paneCfg)
         end
@@ -102,6 +126,7 @@ function ArlmUI.closePane(paneName, defaultValue)
     local temp = player.getProperty("Arlmenarum_UI_shouldBeOpen") or {} -- allow pane to close themselves with a toggle...
     temp[paneName] = false
     player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
+    --ArlmUI.setClosed(paneName) -- cause problem with some pane
     if paneCfg ~= "vanilla" then
         if boundPane[paneName] then
             if boundPane[paneName]["isDisplayed"]() then
@@ -113,7 +138,6 @@ function ArlmUI.closePane(paneName, defaultValue)
     return true
 end
 
-
 function ArlmUI.togglePane(paneName, defaultValue, addToggler)
     local paneCfg = ArlmUI.getPane(paneName, defaultValue)
     if not paneCfg then return end
@@ -121,11 +145,12 @@ function ArlmUI.togglePane(paneName, defaultValue, addToggler)
         local temp = player.getProperty("Arlmenarum_UI_shouldBeOpen") or {}
         if not temp[paneName] then
             if addToggler then
-                temp[paneName] = true
-                player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
                 if paneCfg ~= "vanilla" then
+                    temp[paneName] = true
+                    player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
+                    
                     paneCfg.boundPaneName = paneName
-                    local togglerPath = "/d8Arlmenarum/interfaces/mainBar/toggle.lua"
+                    local togglerPath = "/d8Arlmenarum/interfaces/toggle.lua"
                     local add = true
                     for _, scriptPath in ipairs(paneCfg.scripts) do 
                         if togglerPath == scriptPath then
@@ -156,6 +181,15 @@ function ArlmUI.togglePane(paneName, defaultValue, addToggler)
     end
 end
 
+function ArlmUI.toggleBoundPane(paneName)
+    if not paneName then return end
+    if boundPane[paneName]["isDisplayed"]() then
+        boundPane[paneName]["dismiss"]()
+    else
+        interface.displayRegisteredPane(paneName)
+    end
+end
+
 function ArlmUI.isOpen(paneName)
     if ArlmUI.getPane(paneName) ~= "vanilla" then
         return (player.getProperty("Arlmenarum_UI_shouldBeOpen") or {})[paneName], (player.getProperty("Arlmenarum_UI_openedScriptPane") or {})[paneName]
@@ -173,11 +207,38 @@ function ArlmUI.messageSelf(...)
 end
 
 local localizationFile
-function ArlmUI.localize(stringValue)
+function ArlmUI.localize(stringValue) -- should be moved to the system mod, could be use in other mod
     if not localizationFile then localizationFile = root.assetJson("/arlmenarum_lang.config") end
     local stringText = stringValue
     for lang, langString in pairs(root.assetJson("/arlmenarum_lang.config")) do
         stringText = string.gsub(stringText, "<"..lang..">", langString)
     end
     return stringText
+end
+
+function findCallback(path)
+    local pathSegment = {}
+    if string.find(path, "[.:]") then
+        while string.find(path, "[.:]") do
+            local dotNumber = string.find(path, "[.:]")
+            if dotNumber then
+                table.insert(pathSegment, string.sub(path, 1, dotNumber - 1))
+                path = string.sub(path, dotNumber + 1, string.len(path))
+            end
+        end
+    end
+    table.insert(pathSegment, path)
+    local currentResult = nil
+    for _, string in ipairs(pathSegment) do
+        if not currentResult then 
+            currentResult = _ENV[string]
+        else
+            currentResult = currentResult[string]
+        end
+    end
+    if currentResult ~= nil then
+        return currentResult
+    else
+        return defaultValue
+    end
 end

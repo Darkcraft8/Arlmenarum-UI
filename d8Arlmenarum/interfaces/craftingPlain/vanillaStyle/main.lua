@@ -1,18 +1,26 @@
 require("/d8Arlmenarum/interfaces/craftingPlain/base.lua")
 require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
-require "/Arlmenarum/System/vanilla/util/interface/layout.lua"
+require "/d8Arlmenarum/System/vanilla/util/interface/layout.lua"
+require "/d8Arlmenarum/System/vanilla/util/recipe.lua"
 
 require "/scripts/vec2.lua"
 require "/scripts/poly.lua"
+--[[
+    The Proximity Crafting Pane or Proximity Recipe Queue,
+    A overly engineered pane that allow player to queue recipe so they can work on other things...
+      it should only dismiss/uninit when the player ins't loaded so that it doesn't need to load again all the recipes in the game,
+      the pane recipe list get checked only when it currently displayed/shown to preserve performance.
 
+    There currently an issue where custom item would cause some lag while selected when the list get checked for materials,
+      im still searching for a fix for this issue
+]]
 local additionLimit = 20
 local additionCount = 0
 local coPopulateList
-local characterUuid
 local paneCfgs = { 
     useSmallIcon = false,
     skipDuration = false,
-    useNearbyStation = true -- Unfinished
+    useNearbyStation = true -- Buggy
 }
 local itemConfigStorage = {}
 local curRecipe
@@ -23,10 +31,6 @@ local sourceListPath = "sources.list"
 local catListPath = "category.list"
 local playerConfig = {}
 local objectQueryTimer = 0
-local objectAnalisesStorage = {}
-local objectInRange = {}
-local objectSourceWidget = {}
-local objectSource = {}
 local catSimpleInfo = {}
 local recipeWidgetList = {}
 local paneSize
@@ -40,18 +44,16 @@ local prevRecipeListCfg = {
     _listPath = nil,
     requiresBlueprint = true
 }
-local returnItemName = function(item)
-    return item.item or item.name or item.itemName or item[1] or item
-end
+
 local itemIsCurrency = function(item)
-    local itemName = returnItemName(item)
+    local itemName = arlm_recipeFunc.itemName(item)
     if not itemConfigStorage[itemName] then itemConfigStorage[itemName] = root.itemConfig(itemName) end
     return itemConfigStorage[itemName].config.currency or itemConfigStorage[itemName].parameters.currency
 end
 local function getshortdescription(item)
     local itemName = item 
     if type(itemName) == "table" then
-        itemName = returnItemName(item)
+        itemName = arlm_recipeFunc.itemName(item)
     end
     if not itemName then pcall(sb.logError, "coudln't find shordescription for %s", item) return "AssetMissing" end
     if not itemConfigStorage[itemName] then
@@ -69,10 +71,10 @@ local makeIdentifier = function(recipe)
     local id = ""
     id = id .. "I" .. tostring(#(recipe.input or {}))
     if #(recipe.input or {}) > 0 then
-        id = id .. (getshortdescription(recipe.input[1]) or returnItemName(recipe.input[1]))
+        id = id .. (getshortdescription(recipe.input[1]) or arlm_recipeFunc.itemName(recipe.input[1]))
     end
     id = id .. "IC" .. tostring(#(recipe.currencyInputs or {}))
-    id = id .. "O" .. (getshortdescription(recipe.output) or returnItemName(recipe.output))
+    id = id .. "O" .. (getshortdescription(recipe.output) or arlm_recipeFunc.itemName(recipe.output))
     return id
 end
 local filterHaveMaterials = false
@@ -83,6 +85,27 @@ local originalPosition = {
 }
 local admin = false
 
+local paneName
+local cinematics = true
+local firstInit = false
+
+local _update = update
+local prevSearch = ""
+local inQueue = {}
+local curRecipeIdentifier = "Null"
+local queued = false
+local queueTimer = 0.25
+local prevInQueue = {}
+local upRecipeIndex = 0
+local prevEffList = ""
+local hideList = {}
+local plainCraft = {}
+local isNegativeCord = function(vector2D)
+    if vector2D[1] < 0 then return true end
+    if vector2D[2] < 0 then return true end
+    return false
+end
+local initTimer = 2
 -- beautification func
     function entry(dt)
         target = {panePose[1], (panePose[2])}
@@ -96,6 +119,7 @@ local admin = false
 
     function exit(dt)
         target = {panePose[1], (math.max(panePose[2], 0) + paneSize[2] + 50) * (-1)}
+        --target = {0, 0}
         if not vec2.eq(pane.getPosition(), target) then
             pane.setPosition(vec2.approach(pane.getPosition(), target, dt * (60 * 64)))
         else
@@ -103,11 +127,32 @@ local admin = false
         end
     end
 --
-local paneName
-function init()
+function init() -- happen before displayed
     D8Tooltip:init()
-
     paneName = config.getParameter("boundPaneName", "ReplaceMe")
+    world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", paneName)
+	
+    filterHaveMaterials = widget.getChecked("btnFilterHaveMaterials")
+    paneCfgs.useSmallIcon = widget.getChecked("btnUseSmollIcon")
+    
+    globalyRequiresBlueprint = config.getParameter("requiresBlueprint", true)
+    disableTimer = config.getParameter("disableTimer", false)
+    playerConfig = root.assetJson("/player.config")
+
+    scannedObject = scannedObject or {}
+    objectSourceWidget = objectSourceWidget or {}
+    objectAnalisesStorage = objectAnalisesStorage or {}
+    objectSource = objectSource or {}
+
+    paneSize = paneSize or pane.getSize()
+    panePose = panePose or pane.getPosition()
+    if isNegativeCord(panePose) then panePose = {0,0} end
+
+    populateSource()
+end
+
+function displayed() -- happen only when first displayed
+    --sb.logInfo("crafting pane %s", sb.makeUuid())
     local temp = player.getProperty("Arlmenarum_UI_openedScriptPane") or {}
     temp[paneName] = true
     player.setProperty("Arlmenarum_UI_openedScriptPane", temp)
@@ -121,11 +166,14 @@ function init()
     filterHaveMaterials = widget.getChecked("btnFilterHaveMaterials")
     paneCfgs.useSmallIcon = widget.getChecked("btnUseSmollIcon")
     
-    globalyRequiresBlueprint = config.getParameter("requiresBlueprint", true)
-    disableTimer = config.getParameter("disableTimer", false)
-    
     paneSize = pane.getSize()
     panePose = pane.getPosition()
+
+    scannedObject = scannedObject or {}
+    objectSourceWidget = objectSourceWidget or {}
+    objectAnalisesStorage = objectAnalisesStorage or {}
+    objectSource = objectSource or {}
+
     if cinematics then pane.setPosition({panePose[1], (panePose[2] + paneSize[2] + 50) * (-1)}) end
     catSimpleInfo = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/catSimpleInfo.json") or {}
     local function updateList()
@@ -149,6 +197,7 @@ function init()
                     local newCategory = {
                         shortdescription = simpleInfo.shortdescription or catCfg.data.filter[1] or "",
                         icon = simpleInfo.icon or "/objects/generic/perfectlygenericitem/perfectlygenericitemicon.png",
+                        plain = true,
                         filter = catCfg.data.filter or {}
                     }
                     
@@ -163,33 +212,23 @@ function init()
     prepareCrafting()
     updateList()
     local playerSave = player.getProperty("ArlmUI_Crafting")
-    playerConfig = root.assetJson("/player.config")
 
-    characterUuid = player.uniqueId()
     if root.getConfigurationPath then
         if root.getConfigurationPath("arlmenarumUI.craftingPlain") then
             --paneCfgs = root.getConfigurationPath("arlmenarumUI.craftingPlain")
         end
     end
-    populateSource()
+
     if player.isAdmin() then widget.setText("tbSpinCount", "x" .. 1) end
+    populateSource()
 end
-local _update = update
-local prevSearch = ""
-local inQueue = {}
-local curRecipeIdentifier
-local queued = false
-local queueTimer = 0.25
-local prevInQueue
-local upRecipeIndex = 0
-local prevEffList = ""
-local hideList = {}
+
 function update(dt)
     _update(dt)
     D8Tooltip:update(dt)
     
     local shouldBeOpen = player.getProperty("Arlmenarum_UI_shouldBeOpen")[paneName]
-    if not player.getProperty("Arlmenarum_UI_openedScriptPane")[paneName] then pane.dismiss() end
+    if (player.getProperty("Arlmenarum_UI_dismissScriptPane") or {})[paneName] then pane.dismiss() end
     --sb.setLogMap("boundPaneName", "%s, shouldBeOpen %s", paneName, shouldBeOpen)
     if doExit ~= not shouldBeOpen then
         if not shouldBeOpen then
@@ -203,6 +242,8 @@ function update(dt)
             if not exitAchieved then
                 exit(dt)
                 entryAchieved = false
+            else
+                --uninit()
             end
         elseif not entryAchieved then
             entry(dt)
@@ -212,6 +253,7 @@ function update(dt)
         if doExit then
             if not exitAchieved then
                 pane.setPosition({-1000, -1000})
+                --uninit()
                 entryAchieved = false
                 exitAchieved = true
             end
@@ -222,7 +264,31 @@ function update(dt)
         end
     end
     --sb.setLogMap("paneCfgs", "%s", paneCfgs)
-    if paneCfgs.useNearbyStation then objectQuery(dt) end
+    if initTimer > 0 then initTimer = initTimer - 1 else
+        if paneCfgs.useNearbyStation then objectQuery(dt) end
+    end
+    for index, cfg in pairs(objectSourceWidget) do
+        if player.uniqueId() ~= cfg.entityId then 
+            if not world.entityExists(cfg.entityId) then
+                removeSource(cfg)
+            else -- dist based removal... buggy
+                if not true then -- simple bool toggle to disable when not working on it
+                    --[[
+                        Current issue(s) :
+                        - will sometime not remove a source or will remove the wrong one!
+                    ]]
+                    
+                    local dist = world.magnitude(world.entityPosition(cfg.entityId), world.entityPosition(player.id()))
+                    
+                    if dist > (playerConfig.interactRadius or 5) then
+                        if not player.isAdmin() then
+                            removeSource(cfg)
+                        end
+                    end
+                end
+            end
+        end
+    end
     if not doExit then
         local effList = copy(listPath)
         if paneCfgs.useSmallIcon then
@@ -255,29 +321,26 @@ function update(dt)
                 if #listContent > 0 then
                     for curIndex = 1, #listContent do
                         if curIndex >= (maxExec) then break end
+                        if upRecipeIndex == 0 then arlm_recipeFunc.resetPreviousItemCount() end
                         --sb.logInfo("upRecipeIndex %s", 1 + upRecipeIndex)
                         sb.setLogMap("1| craftPane currently checking", "recipe n°%s out of %s", tostring(1 + upRecipeIndex), #listContent)
                         local recipeWidget = listContent[1 + upRecipeIndex]
                         if originalPosition.recipe[tostring(1 + upRecipeIndex)] then widget.setPosition(recipeWidget, originalPosition.recipe[tostring(1 + upRecipeIndex)]) end
-                        local data = widget.getData(recipeWidget)
+                        if not dataTempStorage[recipeWidget] then dataTempStorage[recipeWidget] = widget.getData(recipeWidget) end
+                        local data = dataTempStorage[recipeWidget]
                         local canCraft = true
-                        for _, input in pairs(data.inputList) do
-                            local itemName = input 
-                            if type(itemName) == "table" then itemName = returnItemName(input) end
-                            if not itemConfigStorage[itemName] then itemConfigStorage[itemName] = root.itemConfig(itemName) end
-                            if itemConfigStorage[itemName].parameters.currency or itemConfigStorage[itemName].config.currency then
-                                currency = player.currency(itemName)
-                                if not (player.isAdmin() or (currency >= (input.count or input[2]))) then
-                                    canCraft = false
-                                    break
-                                end
-                            else
-                                if not (player.isAdmin() or player.hasItem(input, data.matchInputParameters)) then
-                                    canCraft = false
-                                    break
-                                end
+                        if not player.isAdmin() then
+                            local _recipe = {
+                                input = data.recipe.input, 
+                                currencyInput = data.recipe.currencyInputs, 
+                                matchInputParameters = data.matchInputParameters
+                            }
+                            local canCraftNum = (arlm_recipeFunc.canCraft(_recipe, true) or 0)
+                            if not (canCraftNum > 0) then
+                                canCraft = false
                             end
                         end
+                        
                         local pos = widget.getPosition(recipeWidget)
                         originalPosition.recipe[tostring(1 + upRecipeIndex)] = originalPosition.recipe[tostring(1 + upRecipeIndex)] or pos
 
@@ -290,7 +353,7 @@ function update(dt)
                                 end
                                 return text
                             end
-                            local item = widget.itemSlotItem(recipeWidget..".itemIcon")
+                            local item = data.itemConfig--widget.itemSlotItem(recipeWidget..".itemIcon")
                             local itemConfig = itemConfigStorage[item.name]
                             itemConfig.parameters = item.parameters
                             local configParameter = function(search)
@@ -337,7 +400,6 @@ function update(dt)
                         if not hasSearch then
                             hide = true
                         end
-                        
 
                         if hide then
                             hideList[recipeWidget] = true
@@ -355,124 +417,23 @@ function update(dt)
                                 widget.setVisible(recipeWidget..".notcraftableoverlay", not canCraft)
                             end
                         end
-                        
 
                         data.canCraft = canCraft
                         widget.setData(recipeWidget, data)
                         upRecipeIndex = ((upRecipeIndex or 0) + 1) % (#listContent)
+                        --[[
+                        if upRecipeIndex == 0 then
+                            local list = arlm_recipeFunc.printPreviousItemCount(pretty)
+                            sb.logInfo("Previous Item Count \n %s", list)
+                        end
+                        ]]
                     end
                 end
-                --[[
-                for recipeIndex, recipeWidget in pairs(recipeWidgetList or {}) do
-                    if originalPosition.recipe[tostring(recipeIndex)] then widget.setPosition(recipeWidget, originalPosition.recipe[tostring(recipeIndex)]) end
-                    local data = widget.getData(recipeWidget)
-                    local canCraft = true
-                    for _, input in pairs(data.inputList) do
-                        local itemName = input 
-                        if type(itemName) == "table" then itemName = returnItemName(input) end
-                        if not itemConfigStorage[itemName] then itemConfigStorage[itemName] = root.itemConfig(itemName) end
-                        if itemConfigStorage[itemName].parameters.currency or itemConfigStorage[itemName].config.currency then
-                            currency = player.currency(itemName)
-                            if not (player.isAdmin() or (currency >= (input.count or input[2]))) then
-                                canCraft = false
-                                break
-                            end
-                        else
-                            if not (player.isAdmin() or player.hasItem(input, data.matchInputParameters)) then
-                                canCraft = false
-                                break
-                            end
-                        end
-                    end
-                    local pos = widget.getPosition(recipeWidget)
-                    originalPosition.recipe[tostring(recipeIndex)] = originalPosition.recipe[tostring(recipeIndex)] or pos
-
-                    local hasSearch = true
-                    if curSearch ~= "" then
-                        local removeColorCode = function(text)
-                            local pattern = "%b^;"
-                            while string.find(text, pattern) do 
-                                text = string.gsub(text, pattern, "")
-                            end
-                            return text
-                        end
-                        local item = widget.itemSlotItem(recipeWidget..".itemIcon")
-                        local itemConfig = itemConfigStorage[item.name]
-                        itemConfig.parameters = item.parameters
-                        local configParameter = function(search)
-                            if itemConfig.parameters[search] ~= nil then
-                                return itemConfig.parameters[search]
-                            else
-                                return itemConfig.config[search]
-                            end
-                        end
-                        --sb.logInfo("%s, %s", item.name, configParameter("shortdescription"))
-                        if not (string.find(string.lower(item.name), removeColorCode(string.lower(curSearch))) or string.find(string.lower(removeColorCode(configParameter("shortdescription"))), removeColorCode(string.lower(curSearch)))) then
-                            hasSearch = false
-                        end
-                    end
-
-                    local hide = false
-                    if filterHaveMaterials then
-                        if not canCraft then
-                            hide = true
-                        end
-                    end
-                    if not hasSearch then
-                        hide = true
-                    end
-
-                    if hide then
-                        hideList[recipeWidget] = true
-                    else
-                        hideList[recipeWidget] = false
-                        widget.setVisible(recipeWidget..".notcraftableoverlay", not canCraft)
-                        local identifier = ""
-                        identifier = identifier .. "I" .. tostring(#(data.recipe.input or {}))
-                        if #(data.recipe.input or {}) > 0 then
-                            identifier = identifier .. (getshortdescription(data.recipe.input[1]) or returnItemName(data.recipe.input[1]))
-                        end
-                        identifier = identifier .. "IC" .. tostring(#(data.recipe.currencyInputs or {}))
-                        identifier = identifier .. "O" .. (getshortdescription(data.recipe.output) or returnItemName(data.recipe.output))
-                        local checkQueue = function()
-                            if (inQueue[identifier] == nil) or inQueue[identifier] then
-                                local rpcDrawable = world.sendEntityMessage(player.id(), "ArlmUI_Crafting_Has", identifier)
-                                if rpcDrawable then
-                                    if rpcDrawable:finished() then
-                                        queued = rpcDrawable:result()
-                                        if queued then
-                                            inQueue[identifier] = true
-                                        else
-                                            inQueue[identifier] = false
-                                        end
-                                    end
-                                end
-                                sb.setLogMap("1 queued", "%s, %s, %s", identifier, queued, os.time())
-                            end
-                        end
-                        checkQueue()
-
-                        if inQueue[identifier] then
-                            widget.setVisible(recipeWidget..".backgroundQueue", true)
-                            widget.setVisible(recipeWidget..".background", false)
-                            widget.setVisible(recipeWidget..".notcraftableoverlay", false)
-                        else
-                            widget.setVisible(recipeWidget..".backgroundQueue", false)
-                            widget.setVisible(recipeWidget..".background", true)
-                            widget.setVisible(recipeWidget..".notcraftableoverlay", not canCraft)
-                        end
-                    end
-                    
-
-                    data.canCraft = canCraft
-                    widget.setData(recipeWidget, data)
-                end
-                ]]
                 layout:resize(effList, hideList, recipeWidgetList, true)
                 admin = player.isAdmin()
                 prevSearch = copy(curSearch)
             end
-            --materialTimer = 0.5
+            materialTimer = 0.05
         else
             materialTimer = materialTimer - dt
         end
@@ -530,28 +491,31 @@ function update(dt)
     end
 end
 
-function uninit()
-    if (not player.getProperty("Arlmenarum_UI_openedScriptPane")[paneName]) or doExit then
-        if root.setConfigurationPath then
-            if not root.getConfiguration("arlmenarumUI") then root.setConfiguration("arlmenarumUI", {}) end
-            --root.setConfigurationPath("arlmenarumUI.craftingPlain", paneCfgs or {})
-        end
-        if root.assetJson("/arlmenarumUI.config")["customBoundPane"][config.getParameter("boundPane")] then
-            interface.bindRegisteredPane(config.getParameter("boundPane"))["dismiss"]()
-        end
-        local temp = player.getProperty("Arlmenarum_UI_openedScriptPane") or {}
-        temp[paneName] = false
-        player.setProperty("Arlmenarum_UI_openedScriptPane", temp)
-
-        local temp = player.getProperty("Arlmenarum_UI_shouldBeOpen") or {}
-        temp[paneName] = false
-        player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
-        pane.dismiss()
+function dismissed()
+    sb.logInfo("dismiss crafting pane %s", player.getProperty("Arlmenarum_UI_dismissScriptPane")[paneName])
+    if root.setConfigurationPath then
+        if not root.getConfiguration("arlmenarumUI") then root.setConfiguration("arlmenarumUI", {}) end
+        --root.setConfigurationPath("arlmenarumUI.craftingPlain", paneCfgs or {})
     end
-    D8Tooltip:uninit()
+    if root.assetJson("/arlmenarumUI.config")["customBoundPane"][config.getParameter("boundPane")] then
+        interface.bindRegisteredPane(config.getParameter("boundPane"))["dismiss"]()
+    end
+
+    local temp = player.getProperty("Arlmenarum_UI_shouldBeOpen") or {}
+    temp[paneName] = false
+    player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
+
+    ArlmUI.setClosed(paneName)
 end
 
-local plainCraft = {}
+function uninit()
+    if player.getProperty("Arlmenarum_UI_dismissScriptPane")[paneName] or (not player.getProperty("Arlmenarum_UI_shouldBeOpen")[paneName]) then
+        --pane.dismiss()
+    end
+    D8Tooltip:uninit()
+    pane.dismiss()
+end
+
 function populateSource()
     local firstAdded = nil
     local sourceList = {}
@@ -559,7 +523,7 @@ function populateSource()
         if catCfg.plain then plainCraft[catName] = catCfg end
     end
         
-    for id, cfg in pairs(craftingStationDatabase) do 
+    for id, cfg in pairs(craftingStationDatabase or {}) do 
         if cfg.plain then
             cfg.catName = id
             table.insert(sourceList, cfg)
@@ -571,6 +535,8 @@ function populateSource()
     widget.clearListItems(sourceListPath)
     for _, catCfg in pairs(sourceList or {}) do 
         local catName = catCfg.catName
+        local id = addSource(catName, catCfg, true)
+        --[[
         local id = widget.addListItem(sourceListPath)
         local path = sourceListPath .. "." .. id
         widget.setImage(path .. ".icon", catCfg.icon or "/assetmissing.png")
@@ -579,57 +545,103 @@ function populateSource()
             catCfg.tooltipText = catCfg.tooltipText .. "\n" .. (catCfg.description or "")
         end
         widget.setData(path, catCfg)
+        ]]
         if not firstAdded then firstAdded = id end
     end
 
     for catName, catCfg in pairs(objectSource or {}) do
-        local id = widget.addListItem(sourceListPath)
-        local path = sourceListPath .. "." .. id
-        widget.setImage(path .. ".icon", catCfg.icon or "/assetmissing.png")
-        catCfg.tooltipText = (catCfg.shortdescription or "")
-        if catCfg.description ~= nil and catCfg.description ~= "" then 
-            catCfg.tooltipText = catCfg.tooltipText .. "\n" .. (catCfg.description or "")
-        end
-        widget.setData(path, catCfg)
-        if not firstAdded then firstAdded = id end
-        objectSourceWidget[catName] = path
+        --addSource(catName, catCfg)
+        --[[
+            local id = widget.addListItem(sourceListPath)
+            local path = sourceListPath .. "." .. id
+            widget.setImage(path .. ".icon", catCfg.icon or "/assetmissing.png")
+            catCfg.tooltipText = (catCfg.shortdescription or "")
+            if catCfg.description ~= nil and catCfg.description ~= "" then 
+                catCfg.tooltipText = catCfg.tooltipText .. "\n" .. (catCfg.description or "")
+            end
+            widget.setData(path, catCfg)
+            if not firstAdded then firstAdded = id end
+            objectSourceWidget[catName] = {path = path, entityId = catCfg.entityId}
+        ]]
     end
-    
-    widget.setListSelected(sourceListPath, firstAdded)
+
+    if firstAdded then
+        widget.setListSelected(sourceListPath, firstAdded)
+    end
+end
+
+function addSource(catName, catCfg, isPlain)
+    local id = widget.addListItem(sourceListPath)
+    local path = sourceListPath .. "." .. id
+    widget.setImage(path .. ".icon", catCfg.icon or "/assetmissing.png")
+    catCfg.tooltipText = (catCfg.shortdescription or "")
+    if catCfg.description ~= nil and catCfg.description ~= "" then 
+        catCfg.tooltipText = catCfg.tooltipText .. "\n" .. (catCfg.description or "")
+    end
+    if isPlain then
+        catCfg.catName = catName
+    end
+    widget.setData(path, catCfg)
+    if not isPlain then 
+        local objectParam = world.getObjectParameter(catCfg.entityId, "")
+        local path = objectParam.objectName .. objectParam.shortdescription .. objectParam.description
+        table.insert(objectSourceWidget, {path = path, entityId = catCfg.entityId, index = #objectSourceWidget + 1} )
+    else 
+        table.insert(objectSourceWidget, {path = path, entityId = player.uniqueId(), catName = catName, index = #objectSourceWidget + 1} )
+    end
+    return id
+end
+
+function removeSource(cfg)
+    local id = cfg.path
+    --sb.logInfo("removing %s | %s", id, size_t)
+    --sb.logInfo("objectSourceWidget[%s] | %s", cfg.index, objectSourceWidget[size_t + 1])
+    widget.removeListItem(sourceListPath, cfg.index - 1)
+    scannedObject[id] = nil
+    objectSource[id] = nil
+    objectAnalisesStorage[id] = nil
+    objectSourceWidget[cfg.index] = nil
 end
 -- object feature
     --[[ Todo
         make the interactionRadius check for the player facing direction and if there is an obstruction
     ]]
-    local scannedObject = {}
+    function distanceBetween(pos1, pos2)
+        local _a, _b = vec2.mag(pos1), vec2.mag(pos2)
+        sb.logInfo("(%s) - (%s) = %s", _a, _b, math.abs(_a - _b))
+        return math.abs(_a - _b)
+    end
+
     function objectQuery(dt)
         --sb.setLogMap("2 |objectQueryTimer", "%s", objectQueryTimer)
         
         if objectQueryTimer > 0 then objectQueryTimer = objectQueryTimer - dt else
             objectQueryTimer = 1.5
-            local objectQuery = world.objectQuery(world.entityPosition(player.id()), playerConfig.interactRadius)
-            local returnFilter = function(objectId)
-                if not objectAnalisesStorage[tostring(objectId)] then
-                    objectAnalisesStorage[tostring(objectId)] = (world.getObjectParameter(objectId, "interactData") or {}).filter
+            local objectQuery = world.objectQuery(world.entityPosition(player.id()), playerConfig.interactRadius or 5)
+            local returnFilter = function(path, objectId)
+                if not objectAnalisesStorage[path] then
+                    objectAnalisesStorage[path] = (world.getObjectParameter(objectId, "interactData") or {}).filter
                     local upgradeStages = world.getObjectParameter(objectId, "upgradeStages")
                     local startingUpgradeStage = world.getObjectParameter(objectId, "startingUpgradeStage") or 1
                     if upgradeStages then
                         if (upgradeStages[startingUpgradeStage] or {}).interactData then
-                            objectAnalisesStorage[tostring(objectId)] = (upgradeStages[startingUpgradeStage] or {}).interactData.filter
+                            objectAnalisesStorage[path] = (upgradeStages[startingUpgradeStage] or {}).interactData.filter
                         elseif (world.getObjectParameter(objectId, "interactData") or {})[startingUpgradeStage] then
-                            objectAnalisesStorage[tostring(objectId)] = (world.getObjectParameter(objectId, "interactData") or {})[startingUpgradeStage]
+                            objectAnalisesStorage[path] = (world.getObjectParameter(objectId, "interactData") or {})[startingUpgradeStage]
                         else
-                            objectAnalisesStorage[tostring(objectId)] = (world.getObjectParameter(objectId, "interactData") or {})
+                            objectAnalisesStorage[path] = (world.getObjectParameter(objectId, "interactData") or {})
                         end
                     end
                 end
-                return objectAnalisesStorage[tostring(objectId)]
+                return objectAnalisesStorage[path]
             end
-            objectInRange = {}
-            local addedSource = false
+            
             for _, objectId in ipairs(objectQuery or {}) do
+                local addedSource = false
                 local objectParam = world.getObjectParameter(objectId, "")
-                if not scannedObject[objectParam.objectName .. objectParam.shortdescription .. objectParam.description] then
+                local path = objectParam.objectName .. objectParam.shortdescription .. objectParam.description .. (objectParam.owner or "")
+                --sb.logInfo("%s, %s", path, scannedObject[path])
+                if not scannedObject[path] then
                     local toSourceWidget = function(objectId)
                         newSource = {
                             shortdescription = "",
@@ -643,7 +655,8 @@ end
                                     icon = "/items/active/weapons/fist/fisticon.png",
                                     filter = {}
                                 }
-                            }
+                            },
+                            entityId = objectId
                         }
                         local addFilterToAll = function(filters)
                             for i = 1, #filters do
@@ -661,6 +674,7 @@ end
                         local upgradeStages = world.getObjectParameter(objectId, "upgradeStages")
                         local startingUpgradeStage = world.getObjectParameter(objectId, "startingUpgradeStage") or 1
                         local scripts = world.getObjectParameter(objectId, "scripts")
+                        
                         --sb.logInfo("objectParam %s(%s) : %s", objectId, world.entityName(objectId), sb.printJson(objectParam, 1))
                         if upgradeStages then
                             local upgradeStage = upgradeStages[startingUpgradeStage]
@@ -775,6 +789,7 @@ end
                                     local newCat = {
                                         shortdescription = info.shortdescription or cfg.data.filter[1],
                                         icon = info.icon or "/objects/generic/perfectlygenericitem/perfectlygenericitemicon.png",
+                                        plain = cfg.data.plain,
                                         filter = cfg.data.filter
                                     }
                                     table.insert(newSource.category, newCat)
@@ -806,6 +821,7 @@ end
                                     local newCat = {
                                         shortdescription = info.shortdescription or cfg.data.filter[1],
                                         icon = info.icon or "/objects/generic/perfectlygenericitem/perfectlygenericitemicon.png",
+                                        plain = cfg.data.plain,
                                         filter = cfg.data.filter
                                     }
                                     table.insert(newSource.category, newCat)
@@ -847,30 +863,35 @@ end
                             itemConfigStorage[objectParam.objectName] = itemConfigStorage[objectParam.objectName] or root.itemConfig(objectParam.objectName)
 							newSource.icon = itemConfigStorage[objectParam.objectName].directory .. newSource.icon
 						end
-						--sb.logInfo("%s : %s", objectParam.objectName .. objectParam.shortdescription .. objectParam.description, sb.printJson({shortdescription = newSource.shortdescription, description = newSource.description, icon = newSource.icon}))
+						--sb.logInfo("%s : %s", path, sb.printJson({shortdescription = newSource.shortdescription, description = newSource.description, icon = newSource.icon}))
                         if interactData.printer or (objectParam.interactData or {}).printer or iConfig.printer then return end
-                        objectSource[objectParam.objectName .. objectParam.shortdescription .. objectParam.description] = newSource
-                        --sb.logInfo("%s added as recipe source", objectParam.objectName .. objectParam.shortdescription .. objectParam.description)
+                        objectSource[path] = newSource
+                        --sb.logInfo("%s added as recipe source", path)
                     end
 					
-                    local objectFilters = craftingStationDatabase[objectParam.objectName] or returnFilter(objectId)
-                    if (objectParam.createdBy or objectParam.madeBy) or (not craftingStationDatabase[objectParam.objectName]) then
-                        objectFilters = pcall(returnFilter, objectId)
+                    local objectFilters = craftingStationDatabase[objectParam.objectName]
+                    if not objectFilters then
+                        objectFilters = pcall(returnFilter, path, objectId)
                     end
                     --sb.setLogMap("2 |object ".. objectParam.objectName.. "" .. objectId, "%s, %s", objectFilters, objectParam.interactAction)
-                    if (objectFilters or objectParam.interactAction == "OpenCraftingInterface") and not scannedObject[objectParam.objectName .. objectParam.shortdescription .. objectParam.description] then
-                        objectInRange[tostring(objectId)] = true
-
-                        if not objectSource[objectParam.objectName .. objectParam.shortdescription .. objectParam.description] then
+                    if (objectFilters or (objectParam.interactAction == "OpenCraftingInterface")) and not scannedObject[path] then
+                        if not objectSource[path] then
                             pcall(toSourceWidget, objectId)
-                            addedSource = true
+                            if objectSource[path] then
+                                addedSource = {path, objectSource[path]}
+                            end
                         end
                         --objectSourceWidget
                     end
-                    scannedObject[objectParam.objectName .. objectParam.shortdescription .. objectParam.description] = true
+                    scannedObject[path] = true
+                end
+                
+                if addedSource then 
+                    --populateSource()
+                    local added = addSource(addedSource[1], addedSource[2])
+                    --sb.logInfo("added new source with id : %s", added)
                 end
             end
-            if addedSource then populateSource() end
         end
     end
 --
@@ -891,6 +912,7 @@ end
                 categoryRecipes = recipeList
             end
             
+            --sb.logInfo("data %s", sb.printJson(data))
             
             if data.recipes then
                 if data.addRecipes then 
@@ -916,6 +938,10 @@ end
                     catCfg.tooltipText = catCfg.tooltipText .. "\n" .. (catCfg.description or "")
                 end
                 catCfg.noCategoryFilters = data.noCategoryFilters
+                catCfg.plain = data.plain
+                catCfg.catName = data.catName
+                catCfg.parentId = data.parentId
+                
                 widget.setData(path, catCfg)
                 if not first then first = id end
             end
@@ -932,8 +958,9 @@ end
 
         if select then 
             local data = widget.getData(catListPath.."."..select)
-            local databaseName = catListPath..".".. (data.parentId or "") .. sb.printJson(data.filter or data.group)
-            if not recipeListStorage[databaseName] then
+            local databaseName = catListPath..".".. (data.catName or data.parentId or "") .. sb.printJson(data.filter or data.group)
+            
+            if (not recipeListStorage[databaseName]) then
                 --sb.logInfo("catSelected filter %s, group %s", data.filter, data.group)
                 recipeListStorage[databaseName] = prepareList(categoryRecipes, data.filter or data.group, data.noCategoryFilters)
             end
@@ -988,6 +1015,7 @@ end
         recipeWidgetList = {}
         coPopulateList = coroutine.create(function(_recipeList, _listPath)
             sb.setLogMap("1 |Recipe Populate Co Status", "Starting")
+            dataTempStorage = {}
             local recipeList, _listPath = _recipeList, _listPath
             local time = script.updateDt()
             local addedCount = 0
@@ -1004,7 +1032,7 @@ end
                 local add = true
                 if requiresBlueprint then
                     add = player.isAdmin() or (player.blueprintKnown(recipe.output))
-                    --sb.logInfo("%s | added %s", returnItemName(recipe.output), add)
+                    --sb.logInfo("%s | added %s", arlm_recipeFunc.itemName(recipe.output), add)
                 end
                 local canCraft = true
                 if not player.isAdmin() then 
@@ -1024,7 +1052,7 @@ end
                     additionCount = additionCount + 1
                     local id = widget.addListItem(_listPath)
                     local path = _listPath .. "." .. id
-                    local itemName = returnItemName(recipe.output)
+                    local itemName = arlm_recipeFunc.itemName(recipe.output)
                     
                     if not itemConfigStorage[itemName] then
                         itemConfigStorage[itemName] = root.itemConfig(itemName)
@@ -1047,7 +1075,7 @@ end
                         columns = listCfg.columns,
                         itemConfig = {
                             name = itemName,
-                            count = recipe.output.count or 0,
+                            count = recipe.output.count or recipe.output[2] or 0,
                             parameters = (recipe.output.parameters or recipe.output[3] or {}),
                             config = itemConfig.config,
                             directory = itemConfig.directory
@@ -1094,10 +1122,9 @@ end
                 end
                 
                 widget.setItemSlotItem("currentRecipeIcon", itemCfg)
-                populateCraftDescription("description", itemCfg)
+                pcall(populateCraftDescription, "description", itemCfg)
                 lastSelectedRecipe = sb.printJson(data.recipe)
                 curRecipe = data.recipe
-                
                 curRecipeIdentifier = makeIdentifier(data.recipe)
                 
                 --sb.logInfo("curRecipeIdentifier %s", curRecipeIdentifier)
@@ -1131,9 +1158,10 @@ end
         local select = widget.getListSelected(effList)
         if select then
             local craftNumber = getSpinCount()
-            if craftNumber > getMaxCraft(curRecipe) then
-                craftNumber = getMaxCraft(curRecipe)
-                widget.setText("tbSpinCount", "x"..getMaxCraft(curRecipe))
+            local maxCraftNum = arlm_recipeFunc.canCraft(curRecipe)
+            if craftNumber > maxCraftNum then
+                craftNumber = maxCraftNum
+                widget.setText("tbSpinCount", "x"..maxCraftNum)
             end
             local data = widget.getData(effList.."."..select)
             if data then
@@ -1150,9 +1178,8 @@ end
                 ArlmUI.messageSelf("ArlmUI_Crafting_Add", newCraft)
                 inQueue[curRecipeIdentifier] = true
                 local number = getSpinCount()
-                local max = getMaxCraft(curRecipe)
-                if number > max then
-                    widget.setText("tbSpinCount", "x"..max)
+                if number > maxCraftNum then
+                    widget.setText("tbSpinCount", "x"..maxCraftNum)
                 end
             end     
         end
@@ -1181,7 +1208,7 @@ end
                 ArlmUI.messageSelf("ArlmUI_Crafting_Remove", newCraft, craftNumber, true)
                 inQueue[curRecipeIdentifier] = false
                 local number = getSpinCount()
-                local max = getMaxCraft(curRecipe)
+                local max = arlm_recipeFunc.canCraft(curRecipe)
                 if number > max then
                     widget.setText("tbSpinCount", "x"..max)
                 end
@@ -1191,86 +1218,33 @@ end
 
     spinCount = {}
     function spinCount.up()
-        if widget.itemSlotItem("currentRecipeIcon") then
-            local number = getSpinCount()
-            local max = 1
-            local min = 0
-            if curRecipe then
-                max = getMaxCraft(curRecipe)
-                if max > 0 then
-                    min = 1
-                end
+        local number = getSpinCount()
+        local max = 1
+        local min = 0
+        if curRecipe then
+            max = arlm_recipeFunc.canCraft(curRecipe)
+            if max > 0 then
+                min = 1
             end
-            number = math.max((number + 1) % (max + 1), min)
-            widget.setText("tbSpinCount", "x"..number)
         end
+        number = math.max((number + 1) % (max + 1), min)
+        widget.setText("tbSpinCount", "x"..number)
     end
 
     function spinCount.down()
-        if widget.itemSlotItem("currentRecipeIcon") then
-            local number = getSpinCount()
-            local min = 0
+        local number = getSpinCount()
+        local min = 0
+        if curRecipe then
+            min = 1
+        end
+        number = number - 1
+        if number < min then
+            number = min
             if curRecipe then
-                min = 1
+                number = arlm_recipeFunc.canCraft(curRecipe)
             end
-            number = number - 1
-            if number < min then
-                number = min
-                if curRecipe then
-                    number = getMaxCraft(curRecipe)
-                end
-            end
-            widget.setText("tbSpinCount", "x"..number)
         end
-    end
-
-    function getMaxCraft(recipe)
-        local maxCraft = function()
-            local maxAmount = 9999
-            --sb.logInfo("recipe.input %s", recipe.input)
-            for _, input in pairs(recipe.input) do
-                if input[1] then
-                    input = {
-                        name = input[1],
-                        count = input[2] or 1,
-                        parameters = input[3] or {}
-                    }
-                end
-                --sb.logInfo("recipe.input %s", input)
-                local ref = copy(input)
-                if type(ref) == "string" then
-                    ref = {
-                        name = recipe.input[1],
-                        count = 1,
-                        parameters = recipe.input[3] or {}
-                    }
-                    input = {
-                        name = recipe.input[1],
-                        count = recipe.input[2] or 1,
-                        parameters = recipe.input[3] or {}
-                    }
-                end
-                ref.count = 1
-                if (input.count or 0) > 0 then
-                    if itemIsCurrency(ref) then
-                        local itemName = returnItemName(ref)
-                        local currencyAmount = player.currency(itemName)
-                        maxAmount = math.min(maxAmount, math.floor(currencyAmount / input.count))
-                    else
-                        local itemAmount = player.hasCountOfItem(ref, recipe.matchInputParameters)
-                        maxAmount = math.min(maxAmount, math.floor(itemAmount / input.count))
-                    end
-                end
-            end
-            return maxAmount
-        end
-        
-        if player.isAdmin() then
-            return 9999
-        else
-            --sb.logInfo("canCraft %s", maxCraft())
-            return maxCraft()
-        end
+        widget.setText("tbSpinCount", "x"..number)
     end
 --
 
@@ -1308,17 +1282,15 @@ end
             if not string.find(widget.getText("tbSpinCount"), "x") then
                 widget.setText("tbSpinCount", "x" .. widget.getText("tbSpinCount"))
             end
-            if widget.itemSlotItem("currentRecipeIcon") then
-                if curRecipe then
-                    --sb.logInfo("getMaxCraft %s", getMaxCraft(curRecipe))
-                    local max = getMaxCraft(curRecipe)
-                    if max > 0 then
-                        --sb.logInfo("getSpinCount %s", getSpinCount())
-                        if getSpinCount() == 0 then
-                            widget.setText("tbSpinCount", "x" .. 1)
-                        elseif getSpinCount() > max then
-                            widget.setText("tbSpinCount", "x" .. max)
-                        end
+            if curRecipe then
+                local max = arlm_recipeFunc.canCraft(curRecipe)
+                --sb.logInfo("canCraft %s", max)
+                if max > 0 then
+                    --sb.logInfo("getSpinCount %s", getSpinCount())
+                    if getSpinCount() == 0 then
+                        widget.setText("tbSpinCount", "x" .. 1)
+                    elseif getSpinCount() > max then
+                        widget.setText("tbSpinCount", "x" .. max)
                     end
                 end
             end
@@ -1365,7 +1337,11 @@ end
             if data then 
                 --sb.logInfo("index %s, data %s", index, data)
                 if data.inputList then
-                    tooltip = D8Tooltip:scriptedItemList(data.inputList, mousePosition, {
+                    local input, currencyInput = arlm_recipeFunc.inputDescriptor(data.recipe.input, data.recipe.currencyInputs)
+                    tooltip = D8Tooltip:itemList({
+                        input = input,
+                        currencyInputs = currencyInput
+                    }, {
                         mimicRecipeTooltip = true,
                         matchInputParameters = data.matchInputParameters
                     })

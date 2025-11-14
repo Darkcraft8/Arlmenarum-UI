@@ -1,4 +1,5 @@
 require "/scripts/util.lua"
+--- NOT FINISHED | WORK IN PROGRESS DO NOT USE !!! ---
 function init()
     player.interact("scriptPane", prepare(), pane.sourceEntity())
     pane.dismiss()

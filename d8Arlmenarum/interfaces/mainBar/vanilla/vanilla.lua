@@ -4,6 +4,7 @@ require "/scripts/rect.lua"
 require "/scripts/poly.lua"
 require "/d8Arlmenarum/util/mainBar/requirement.lua"
 require "/d8Arlmenarum/util/mainBar/btnFunc.lua"
+require "/d8Arlmenarum/System/vanilla/util/interface/logMap.lua"
 local barCfg = {}
 local btnList = {}
 local cursorTooltip = {}
@@ -40,6 +41,7 @@ update = function(dt)
             warping = true
         end
     end
+    logMap.func:update(dt)
 end
 
 clickEventFunc = function(position, mouseButton, isButtonDown)
@@ -97,6 +99,7 @@ populate = function(startIndex)
             --sb.logInfo("var %s", var)
             --sb.logInfo("drawnBtn %s", drawnBtn)
             if curBtnIndex >= (startIndex or 0) then
+                --sb.logInfo("%s, %s", var, player.worldId(), string.find(player.worldId(), "ClientShipWorld"))
                 if var == "deploy" then if not string.find(player.worldId(), "ClientShipWorld") then skip = true end end
                 if var == "beam" then if not string.find(player.worldId(), "ClientShipWorld") then skip = true end end
                 if var == "beamUp" then if string.find(player.worldId(), "ClientShipWorld") then skip = true end end
@@ -136,16 +139,20 @@ populate = function(startIndex)
                     end
 
 
-                    for _, requirement in ipairs(val.require or {}) do
+                    for _, requirement in pairs(val.require or {}) do
                         --sb.logInfo("%s", _ENV)
                         --sb.logInfo("%s", requirement)
+                        local requireResult = false
                         if _ENV[requirement] then
                             --sb.logInfo("%s", _ENV[requirement])
-                            if not _ENV[requirement](val) then
+                            --sb.logInfo("%s", _ENV[requirement](val))
+                            requireResult = _ENV[requirement](val.deploy)
+                            if not requireResult then
                                 image = val.disabled or "/interface/beamno.png"
                                 btnIsDisabled = true
                             end
                         end
+                        logMap.func:queue(0.25, "0 : mainBar " .. var, "require %s : %s", requirement, requireResult)
                     end
                     --sb.logInfo("%s, %s", var, btnIsDisabled)
 

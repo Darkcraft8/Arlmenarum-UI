@@ -17,7 +17,7 @@ function update(dt)
         local data = widget.getData(widgetPath)
         if data.gui then
             if data.gui.background then
-                --sb.setLogMap("0| ChildAt", "%s | %s, checking for %s : %s", childAt, self.mousePosition, widgetPath, string.find((childAt or ""), widgetPath))
+                sb.setLogMap("0| ChildAt", "%s | %s, checking for %s : %s", childAt, self.mousePosition, widgetPath, string.find((childAt or ""), widgetPath))
                 if data.gui.background.image then
                     if string.find((childAt or ""), widgetPath) then
                         widget.setImage(widgetPath..".background", data.gui.background.image.hover or "/assetmissing.png")
@@ -159,12 +159,21 @@ function shouldAdd(button)
     local shouldAddResult = true
     for _, r in pairs(button.require) do 
         local rResult = requirement[r.command](table.unpack(r.args))
-        --sb.logInfo("%s : %s = %s", name, r.command, rResult)
-        if r.invert and rResult then
-            return false
+        --sb.logInfo("%s : %s = %s, invert result %s", name, r.command, rResult, r.invert)
+        if r.invert and (rResult ~= nil) then
+            if (not rResult) == false then
+                return false
+            end
         elseif not rResult then
             return false
         end
     end
     return shouldAddResult
 end
+
+function saveAndQuit()
+    local message = ArlmUI.localize("<arlmUI_SaveAndQuitMessage>") or ""
+    player.playCinematic("\n\n\n\n\n\n\n\n\n\n\n\n"..message.."\n\n\n\n\n\n\n\n\n\n\n\n")
+    pane.dismiss()
+end
+

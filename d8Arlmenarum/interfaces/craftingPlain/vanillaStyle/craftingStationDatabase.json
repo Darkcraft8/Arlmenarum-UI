@@ -17,11 +17,11 @@
         ]
     },
     "all" : {
-        "note" : "was used to test the scrollArea Resizer.",
+        "note" : "Developement Plain Category",
         "plain" : false,
         "priority" : -10000,
-        "shortdescription" : " EVERYTHING",
-        "description" : " ^#b9b5b2;^set;It every recipe with the ^red;all^reset; group",
+        "shortdescription" : " EVERYTHING ^green;[DEVELOPEMENT]^reset;",
+        "description" : " ^#b9b5b2;^set;It every recipe with the ^red;`all`^reset; group",
         "icon" : "/interface/crafting/craftingicon.png",
         "filter" : ["all"],
         "category" : [

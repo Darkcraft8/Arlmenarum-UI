@@ -1,12 +1,12 @@
 require "/d8Arlmenarum/interfaces/config.lua"
-require "/Arlmenarum/System/oSB/util/interface/itemDescriptor.lua"
+require "/d8Arlmenarum/System/oSB/util/interface/itemDescriptor.lua"
 require "/scripts/util.lua"
 craftingStationDatabase = {}
 recipeList = {}
 inventoryChanged = false
 function prepareCrafting()
     craftingStationDatabase = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/craftingStationDatabase.json")
-    recipeList = root.assetsByExtension("recipe")
+    recipeList = root.assetJson("/d8Arlmenarum/recipeList.config:list")-- root.assetsByExtension("recipe")
 end
 
 function filter(recipes, filters, noCategoryFilters)

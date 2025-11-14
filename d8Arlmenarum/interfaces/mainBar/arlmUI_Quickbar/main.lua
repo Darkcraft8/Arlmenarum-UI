@@ -188,8 +188,8 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
                                     enabled = false
                                 end
                             elseif type(requirementName) == "table" then
-                                if requirement[requirementName[1]] then
-                                    if not requirement[requirementName[1]](table.unpack(requirementName[2])) then
+                                if requirement[requirementName[1] or requirementName.command] then
+                                    if not requirement[requirementName[1] or requirementName.command](table.unpack(requirementName[2] or requirementName.args)) then
                                         enabled = false
                                     else
                                         any = true

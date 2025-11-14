@@ -6,9 +6,11 @@ requirement.notInOwnShip = function() if not ("ClientShipWorld:"..player.uniqueI
 
 requirement.canBeamDown = function() return canBeamDown() end
 requirement.canBeamUp = function() return canBeamUp() end
-requirement.canDeploy = function() return player.canDeploy() end
+requirement.canDeploy = function() return canDeploy() end--player.canDeploy() end
 
 requirement.hasItemInEssentialSlot = function(slotName) return player.essentialItem(slotName or "beamaxe") end
+requirement.hasCompletedIntro = function(slotName) return player.introComplete() end
+
 requirement.isAdmin = function() return player.isAdmin() end
 
 requirement.hasCurrency = function(name, amount) 

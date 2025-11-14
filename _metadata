@@ -1,6 +1,6 @@
 {
   "author" : "Darkcraft8",
-  "description" : "THIS MOD REQUIRE OPENSTARBOUND OR A FORK OF IT!!!\nThis mod add a ui framework that has a few feature one of the biggest one is the selection of scripted replacement pane(when configured),\nit currently come packaged with : an escape menu replacer,\ntwo mainBar replacer... a recreation and a quickBar(isn't hable to handle quickBar buttons, will not load them for now),\na work in progress plain crafting pane replacer that come with a recipe queue system(still need to make a secondary pane or mode for the new crafting queue system).",
+  "description" : "THIS MOD REQUIRE OPENSTARBOUND OR A FORK OF IT!!!\nThis mod add a ui framework that has a few feature one of the biggest one is the selection of scripted replacement pane(when configured),\nit currently come packaged with : an escape menu replacer,\ntwo mainBar replacer... a recreation and a quickBar(isn't able to handle quickBar buttons),\na work in progress plain crafting pane replacer that come with a recipe queue system (require a scripted pane to use this feature, the mod come with an experimental terraria inspired plain crafting pane replacer).",
   "recommendedClient" : "openStarbound",
   "friendlyName" : "Arlmenarum | UI",
   "name" : "d8Arlmenarum_UI",
@@ -9,5 +9,5 @@
   "require" : ["d8_sharedFiles", "d8Arlmenarum_System"],
   "tags" : "Miscellaneous|Dungeons|Mechanics",
   "version" : "Dev:0.1.0",
-  "scripts": {}
+  "scripts": {"postLoad": ["/d8Arlmenarum/player/postInit.lua"]}
 }

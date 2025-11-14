@@ -3,8 +3,13 @@
     { 
       "op" : "add",
       "path" : "/genericScriptContexts/Arlmenarum_UI",
-      "value" : "/userInterface/interface.lua"
+      "value" : "/d8Arlmenarum/player/paneHandlers.lua"
     },
+    //{ 
+    //  "op" : "add",
+    //  "path" : "/genericScriptContexts/Arlmenarum_UI",
+    //  "value" : "/d8Arlmenarum/player/paneHandler/main.lua"
+    //},
     { 
       "op" : "add",
       "path" : "/genericScriptContexts/Arlmenarum_UI_Crafting",

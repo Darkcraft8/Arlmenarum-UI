@@ -9,7 +9,7 @@
 
 ---
 
-  This is the escape menu... every other script are paused when open in singleplayer -_-.
+  This is the escape menu... every other script are paused when open in singleplayer -_-.<br>
   This mean that if one would want to modifie extensively this pane they will need to replace it with a custom pane able to call it function/button or open it!... i did the latter in the framework
 
 ---
@@ -26,13 +26,13 @@
 #### Cockpit
 
 ---
-  The Cockpit pane isn't bound on init...
+  The Cockpit pane isn't bound on player entity init...
 
 ---
 #### Tech
 
 ---
-  The Tech pane isn't bound on init...
+  The Tech pane isn't bound on player entity init...
 
 ---
 #### Songbook
@@ -63,7 +63,7 @@
 #### Options
 
 ---
-  this is the option menu... same problem as the escape menu...
+  this is the option menu... *sigh* same problem as the escape menu...
 
 ---
 #### QuestLog
@@ -115,10 +115,10 @@
 #### MmUpgrade
 
 ---
-
+  @_@ you most likely have a quickbar installed... this one can easily be replaced due to being a scriptpane
 ---
 #### Collections
 
 ---
-
+  this one can also easily be replaced due to being a scriptpane
 ---

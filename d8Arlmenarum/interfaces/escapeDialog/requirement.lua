@@ -34,3 +34,7 @@ requirement.hasCompletedQuest = function(quests)
     end
     return true
 end
+
+requirement.hasCompletedIntro = function()
+    return player.introComplete()
+end

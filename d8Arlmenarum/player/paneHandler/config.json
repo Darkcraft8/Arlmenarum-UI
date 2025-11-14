@@ -1,0 +1,19 @@
+{
+    "component" : [
+        
+    ],
+    "initFunc" : [
+        "escape.init",
+        "toggler.init"
+    ],
+    "postInitFunc" : [
+        "toggler.postInit"
+    ],
+    "updateFunc" : [
+        "escape.update",
+        "toggler.update"
+    ],
+    "uninitFunc" : [
+        "toggler.uninit"
+    ]
+}

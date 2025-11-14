@@ -404,8 +404,8 @@ function shouldAdd(cfg)
     for _, r in pairs(cfg.require) do 
         local rResult = requirement[r.command](table.unpack(r.args))
         --sb.logInfo("%s : %s = %s", name, r.command, rResult)
-        if r.invert and rResult then
-            return false
+        if r.invert then
+            return not rResult
         elseif not rResult then
             return false
         end

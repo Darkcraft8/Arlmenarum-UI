@@ -1,0 +1,293 @@
+{
+    "gui" : {
+        "background" : {
+            "type" : "background",
+            "fileHeader" : "",
+            "fileBody" : "/interface/title/charselectionbackground.png",
+            "fileFooter" : ""
+        },
+
+        "bgShine" : {
+            "type" : "image",
+            "file" : "/interface/title/shine.png",
+            "position" : [0, 0],
+            "zlevel" : -10
+        },
+
+        "playerDownButton" : {
+            "type" : "button",
+            "base" : "/interface/title/chardown.png",
+            "position" : [110, 27],
+            "pressedOffset" : [0, 0]
+        },
+
+        "playerUpButton" : {
+            "type" : "button",
+            "base" : "/interface/title/charup.png",
+            "position" : [110, 241],
+            "pressedOffset" : [0, 0]
+        },
+
+        "charSelector1" : {
+            "type" : "layout",
+            "layoutType" : "basic",
+            "position" : [23, 194],
+            "size" : [ 190, 45],
+            "children" : {
+                "background" : {
+                    "type" : "image",
+                    "file" : "/interface/title/largecharplatenoplayer.png",
+                    "mouseTransparent" : true,
+                    "position" : [ 0, 0 ],
+                    "centered" : false,
+                    "zlevel" : -1
+                },
+                "portrait" : {
+                    "type" : "image",
+                    "mouseTransparent" : true,
+                    "position" : [ 19, 22 ],
+                    "centered" : true,
+                    "zlevel" : 0
+                },
+                "player" : {
+                    "type" : "label",
+                    "position" : [95, 28],
+                    "zlevel" : 1,
+                    "hAnchor" : "mid",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "No Player Found"
+                },
+                "modeName" : {
+                    "type" : "label",
+                    "position" : [94, 10],
+                    "zlevel" : 1,
+                    "hAnchor" : "mid",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "Mode Name"
+                },
+                "mode" : {
+                    "type" : "label",
+                    "position" : [35, 10],
+                    "zlevel" : 1,
+                    "hAnchor" : "left",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "TEAM:"
+                },
+                "invite" : {
+                    "type" : "button",
+                    "base" : "/interface/party/invite.png",
+                    "pressed" : "/interface/party/invite_pressed.png",
+                    "position" : [158, 11],
+                    "pressedOffset" : [0, 0],
+                    "callback" : "charSelector1"
+                }
+            }
+        },
+
+        "charSelector2" : {
+            "type" : "layout",
+            "layoutType" : "basic",
+            "position" : [23, 144],
+            "size" : [ 190, 45],
+            "children" : {
+                "background" : {
+                    "type" : "image",
+                    "file" : "/interface/title/largecharplatenoplayer.png",
+                    "mouseTransparent" : true,
+                    "position" : [ 0, 0 ],
+                    "centered" : false,
+                    "zlevel" : -1
+                },
+                "portrait" : {
+                    "type" : "image",
+                    "mouseTransparent" : true,
+                    "position" : [ 19, 22 ],
+                    "centered" : true,
+                    "zlevel" : 0
+                },
+                "player" : {
+                    "type" : "label",
+                    "position" : [95, 28],
+                    "zlevel" : 1,
+                    "hAnchor" : "mid",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "No Player Found"
+                },
+                "modeName" : {
+                    "type" : "label",
+                    "position" : [94, 10],
+                    "zlevel" : 1,
+                    "hAnchor" : "mid",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "Mode Name"
+                },
+                "mode" : {
+                    "type" : "label",
+                    "position" : [35, 10],
+                    "zlevel" : 1,
+                    "hAnchor" : "left",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "TEAM:"
+                },
+                "invite" : {
+                    "type" : "button",
+                    "base" : "/interface/party/invite.png",
+                    "pressed" : "/interface/party/invite_pressed.png",
+                    "position" : [158, 11],
+                    "pressedOffset" : [0, 0],
+                    "callback" : "charSelector2"
+                }
+            }
+        },
+
+        "charSelector3" : {
+            "type" : "layout",
+            "layoutType" : "basic",
+            "position" : [23, 94],
+            "size" : [ 190, 45],
+            "children" : {
+                "background" : {
+                    "type" : "image",
+                    "file" : "/interface/title/largecharplatenoplayer.png",
+                    "mouseTransparent" : true,
+                    "position" : [ 0, 0 ],
+                    "centered" : false,
+                    "zlevel" : -1
+                },
+                "portrait" : {
+                    "type" : "image",
+                    "mouseTransparent" : true,
+                    "position" : [ 19, 22 ],
+                    "centered" : true,
+                    "zlevel" : 0
+                },
+                "player" : {
+                    "type" : "label",
+                    "position" : [95, 28],
+                    "zlevel" : 1,
+                    "hAnchor" : "mid",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "No Player Found"
+                },
+                "modeName" : {
+                    "type" : "label",
+                    "position" : [94, 10],
+                    "zlevel" : 1,
+                    "hAnchor" : "mid",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "Mode Name"
+                },
+                "mode" : {
+                    "type" : "label",
+                    "position" : [35, 10],
+                    "zlevel" : 1,
+                    "hAnchor" : "left",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "TEAM:"
+                },
+                "invite" : {
+                    "type" : "button",
+                    "base" : "/interface/party/invite.png",
+                    "pressed" : "/interface/party/invite_pressed.png",
+                    "position" : [158, 11],
+                    "pressedOffset" : [0, 0],
+                    "callback" : "charSelector3"
+                }
+            }
+        },
+
+        "charSelector4" : {
+            "type" : "layout",
+            "layoutType" : "basic",
+            "position" : [23, 44],
+            "size" : [ 190, 45],
+            "children" : {
+                "background" : {
+                    "type" : "image",
+                    "file" : "/interface/title/largecharplatenoplayer.png",
+                    "mouseTransparent" : true,
+                    "position" : [ 0, 0 ],
+                    "centered" : false,
+                    "zlevel" : -1
+                },
+                "portrait" : {
+                    "type" : "image",
+                    "mouseTransparent" : true,
+                    "position" : [ 19, 22 ],
+                    "centered" : true,
+                    "zlevel" : 0
+                },
+                "player" : {
+                    "type" : "label",
+                    "position" : [95, 28],
+                    "zlevel" : 1,
+                    "hAnchor" : "mid",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "No Player Found"
+                },
+                "modeName" : {
+                    "type" : "label",
+                    "position" : [94, 10],
+                    "zlevel" : 1,
+                    "hAnchor" : "mid",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "Mode Name"
+                },
+                "mode" : {
+                    "type" : "label",
+                    "position" : [35, 10],
+                    "zlevel" : 1,
+                    "hAnchor" : "left",
+                    "vAnchor" : "mid",
+                    "mouseTransparent" : true,
+                    "value" : "TEAM:"
+                },
+                "invite" : {
+                    "type" : "button",
+                    "base" : "/interface/party/invite.png",
+                    "pressed" : "/interface/party/invite_pressed.png",
+                    "position" : [158, 11],
+                    "pressedOffset" : [0, 0],
+                    "callback" : "charSelector4"
+                }
+            }
+        }
+    },
+    
+    "scripts" : ["/d8Arlmenarum/interfaces/invitePane/script.lua"],
+    "scriptDelta" : 1,
+    "scriptWidgetCallbacks" : [
+        "playerDownButton",
+        "playerUpButton",
+        "charSelector1",
+        "charSelector2",
+        "charSelector3",
+        "charSelector4"
+    ],
+
+    "characterPlate" : {
+        "noNameText" : "No Player Found",
+        "team" : {
+            "null" : "null!!!",
+            "friendly" : "Friendly",
+            "enemy" : "Enemy",
+            "pvp" : "PVP Enabled",
+            "passive" : "Passive",
+            "ghostly" : "Ghostly",
+            "environment" : "Environment",
+            "indiscriminate" : "Indiscriminate",
+            "assistant" : "Assistant"
+        }
+    }
+}

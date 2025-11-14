@@ -15,7 +15,7 @@ function init() -- build a custom replacer for the vanilla mainBar part of the i
                 fileBody = "/assetmissing.png?crop=0;0;1;1"
             }
         },
-        scripts = {"/userInterface/vanilla/mainBar/vanilla.lua"},
+        scripts = {"/d8Arlmenarum/interfaces/mainBar/vanilla/vanilla.lua"},
         canvasClickCallbacks = {
             canvas = "clickEventFunc"
         },
@@ -74,8 +74,7 @@ function prepareBtn(paneCfg, vanilla)
     paneCfg.btnList.deploy.anim = "deploy"
     paneCfg.btnList.deploy.deploy = true
     paneCfg.btnList.deploy.require = {
-        "canDeploy", 
-        "canBeamDown"
+        "canDeploy"
     }
     paneCfg.btnList.beamUp.type = "warp"
     paneCfg.btnList.beamUp.dest = "ownShip"

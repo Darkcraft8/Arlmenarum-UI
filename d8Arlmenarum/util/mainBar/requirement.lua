@@ -1,20 +1,95 @@
+require "/scripts/util.lua"
+require "/scripts/vec2.lua"
 -- Requirement Functions that mimic how the vanilla mainBar check if it should disable or procced with a button
-
+    
 -- Warp to Orbited World
-    canBeamDown = function()
-        if not celestial then sb.logWarn("Celestial Table Not Found") return false end
-        if celestial.shipLocation() then
-            if not (celestial.shipLocation()[1] == "coordinate" or celestial.shipLocation()[1] == "object") or celestial.skyFlyingType() ~= "none" then
-                return false                    
+    local prevSystem, prevShipLoc, prevBDR, _isCloseToAsteroid = {}, {0, 0}, false, false
+    local asteroidOffset = function(planet)
+        local seed = sb.staticRandomI32(string.format("%s.%s.%s.%s", planet.location[1], planet.location[2], planet.location[3], planet.planet))
+        local rand = sb.makeRandomSource(seed)
+        local cockpitSettings = root.assetJson("/interface/cockpit/cockpit.config:cockpitViewSettings")
+        local offset = (rand:randf() * cockpitSettings.asteroidBelt.distanceOffset - (cockpitSettings.asteroidBelt.distanceOffset / 2))
+        
+        return offset
+    end
+    local validBeamTarget = function(shipLocation, systemChildren, deploy)
+        if (not shipLocation) or (not systemChildren) then return false end
+        local getAsteroid = function()
+            for i, p in pairs(systemChildren) do 
+                local planetParam = celestial.planetParameters(p)
+                if planetParam and planetParam.worldType == "Asteroids" then
+                    return p
+                end
             end
-        else
-            return false
+        end
+
+        local closeToAsteroid = function(planet)
+            local asteroidBeamDistance = root.assetJson("/systemworld.config:asteroidBeamDistance")
+            local planetPos = celestial.planetPosition(planet)
+
+            local mPL = vec2.mag(planetPos) + asteroidOffset(planet)
+            local mSL = vec2.mag(celestial.shipSystemPosition())
+            local distPlanetShip = math.abs(mPL - mSL)
+
+            local inBeamDist = distPlanetShip < asteroidBeamDistance -- the engine does distPlanetShip > asteroidBeamDistance but we have to do the inverse...
+            if not inBeamDist then return false end
+
+            local visitableParameters = celestial.visitableParameters(planet)
+            if visitableParameters then return true end
+            
+            return inBeamDist
+        end
+
+        if (celestial.skyFlyingType() == "none") then
+            local asteroid = getAsteroid()
+            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation %s", shipLocation)
+            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] %s", shipLocation[1])
+            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] == coordinate %s", shipLocation[1] == "coordinate")
+            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] == object %s", shipLocation[1] == "object")
+            if (shipLocation[1] == "coordinate") then
+                return true
+            elseif (shipLocation[1] == "object") then
+                local objParam = celestial.objectParameters(shipLocation[2])
+                if not (deploy or (objParam.canBeamDown)) then return false end
+                return true
+            elseif asteroid then
+                if not deploy then return false end
+                local isCloseToAsteroid = closeToAsteroid(asteroid)
+                if isCloseToAsteroid then
+                    return isCloseToAsteroid, isCloseToAsteroid
+                end
+            end
         end
         
-        return true
+        return false
+    end
+    canBeamDown = function(deploy)
+        if not celestial then sb.logWarn("Celestial Table Not Found") return false end
+        if (celestial.skyFlyingType() ~= "none") then return false end
+        local curSystem = celestial.currentSystem()
+        local curShipLoc = celestial.shipLocation()
+        
+        logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "curSystem %s", curSystem)
+        if compare(prevSystem, curSystem or {}) and compare(prevShipLoc, curShipLoc or {}) then 
+            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "%s", prevBDR)
+            if deploy then
+                return prevDDR
+            else
+                return prevBDR
+            end
+        end
+        if not curSystem then return false end
+        local curChild = celestial.children(curSystem)
+        local canBeam, isCloseToAsteroid = validBeamTarget(curShipLoc, curChild, deploy)
+        _isCloseToAsteroid = isCloseToAsteroid
+        prevSystem, prevShipLoc, prevBDR, prevDDR = copy(curSystem), copy(curShipLoc), validBeamTarget(curShipLoc, curChild, false), validBeamTarget(curShipLoc, curChild, true)
+        return canBeam, _isCloseToAsteroid
     end
     
-    canDeploy = function() return player.canDeploy() end
+    canDeploy = function()
+        local canBeam, isCloseToAsteroid = canBeamDown(true)
+        return player.canDeploy() and canBeam, isCloseToAsteroid
+    end
 --
 
 -- Warp to Ship
@@ -29,7 +104,16 @@
         end
         
         if modCfg.allowBeamUpUnderground then
-            if beamUp == "Nowhere" then return false else return true end
+            if beamUp == "Nowhere" then
+                return false
+            elseif beamUp == "Anywhere" then
+                return true
+            elseif beamUp == "AnywhereWithWarning" then
+                mustConfirmExit = true -- i leaves this up to developpers to code how the confirmation goes...
+                return true, mustConfirmExit -- also get given as secondary output
+            else
+                return true
+            end
         else
             if beamUp == "Nowhere" then
                 return false
@@ -38,9 +122,10 @@
             elseif beamUp == "AnywhereWithWarning" then
                 mustConfirmExit = true -- i leaves this up to developpers to code how the confirmation goes...
                 return true, mustConfirmExit -- also get given as secondary output
-            elseif beamUp == "Surface" or beamUp == nil and world.type() ~= "unknown" then
+            elseif beamUp == "Surface" or beamUp == nil and ((world.type() ~= "unknown") and (world.type() ~= "asteroids")) then
                 local playerPos = world.entityMouthPosition(player.id())
-                return (world.inSurfaceLayer(playerPos) and not world.tileIsOccupied(playerPos, false, false))
+                logMap.func:queue(1, "ArlmUI | Mainbar canBeamUp", "playerMouthPos %s, inSurfaceLayer %s, tile Ins't Occupied %s, type %s", playerPos, world.inSurfaceLayer(playerPos), not world.tileIsOccupied(playerPos, false, false), world.type())
+                return (not world.underground(playerPos) and not world.tileIsOccupied(playerPos, false, false))
             else
                 return true
             end
