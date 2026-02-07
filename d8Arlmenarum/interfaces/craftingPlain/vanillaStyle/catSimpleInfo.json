@@ -1,23 +1,160 @@
 {
     "info" : "this list contain image for usage based on the first filter present in a category",
     "plain" : {
-        "shortdescription" : "^#b9b5b2;Just you, your ingredients and your hands^reset;",
+        "shortdescription" : "Plain",
         "icon" : "/items/active/weapons/fist/fisticon.png"
     },
     "armours" : {
-        "shortdescription" : "^#b9b5b2;Some protection ins't bad^reset;",
+        "shortdescription" : "Armours",
         "icon" : "/interface/crafting/tabicon_armours.png"
     },
     "weapons" : {
-        "shortdescription" : "^#b9b5b2;Things that are dangerous to those who face you^reset;",
+        "shortdescription" : "Weapons",
         "icon" : "/interface/crafting/tabicon_weapons.png"
     },
     "consumables" : {
-        "shortdescription" : "^#b9b5b2;Foods, Drinks and other single use items^reset;",
+        "shortdescription" : "Consumables",
         "icon" : "/interface/crafting/tabicon_consumables.png"
     },
     "hazardgear" : {
-        "shortdescription" : "^#b9b5b2;Equipments to protect against the environment^reset;",
+        "shortdescription" : "Hazard Gear",
         "icon" : "/interface/crafting/tabicon_epp.png"
+    },
+
+    "farming" : {
+        "shortdescription" : "Farming",
+        "icon" : "/interface/crafting/tabicon_farming.png"
+    },
+    "hunting" : {
+        "shortdescription" : "Hunting",
+        "icon" : "/interface/crafting/tabicon_hunting.png"
+    },
+    "survival" : {
+        "shortdescription" : "Survival",
+        "icon" : "/interface/crafting/tabicon_survival.png"
+    },
+
+    "doors" : {
+        "shortdescription" : "Doors",
+        "icon" : "/interface/crafting/tabicon_doors.png"
+    },
+    "lights" : {
+        "shortdescription" : "Lights",
+        "icon" : "/interface/crafting/tabicon_lights.png"
+    },
+    "beds" : {
+        "shortdescription" : "Beds",
+        "icon" : "/interface/crafting/tabicon_beds.png"
+    },
+    "decoration" : {
+        "shortdescription" : "Decorations",
+        "icon" : "/interface/crafting/tabicon_decorations.png"
+    },
+    "storage" : {
+        "shortdescription" : "Storage",
+        "icon" : "/interface/crafting/tabicon_storage.png"
+    },
+    "materials" : {
+        "shortdescription" : "Materials",
+        "icon" : "/interface/crafting/tabicon_materials.png"
+    },
+    
+    "pixelcompress" : {
+        "shortdescription" : "Storage",
+        "icon" : "/interface/crafting/tabicon_pixelcompress.png"
+    },
+    "pixeldecompress" : {
+        "shortdescription" : "Materials",
+        "icon" : "/interface/crafting/tabicon_pixeldecompress.png"
+    },
+
+    "mains" : {
+        "shortdescription" : "Mains Dish",
+        "icon" : "/interface/crafting/tabicon_mains.png"
+    },
+    "sides" : {
+        "shortdescription" : "Side Dish",
+        "icon" : "/interface/crafting/tabicon_sides.png"
+    },
+    "desserts" : {
+        "shortdescription" : "Desserts",
+        "icon" : "/interface/crafting/tabicon_desserts.png"
+    },
+    "snacks" : {
+        "shortdescription" : "Snacks",
+        "icon" : "/interface/crafting/tabicon_snacks.png"
+    },
+    "drinks" : {
+        "shortdescription" : "Drinks",
+        "icon" : "/interface/crafting/tabicon_drinks.png"
+    },
+    "condiments" : {
+        "shortdescription" : "Condiments",
+        "icon" : "/interface/crafting/tabicon_condiments.png"
+    },
+
+    "healing" : {
+        "shortdescription" : "Healing",
+        "icon" : "/interface/crafting/tabicon_healing.png"
+    },
+    "buffs" : {
+        "shortdescription" : "Buffs",
+        "icon" : "/interface/crafting/tabicon_buffs.png"
+    },
+
+    "switches" : {
+        "shortdescription" : "Switches",
+        "icon" : "/interface/crafting/tabicon_switches.png"
+    },
+    "sensors" : {
+        "shortdescription" : "Sensors",
+        "icon" : "/interface/crafting/tabicon_sensors.png"
+    },
+    "logic" : {
+        "shortdescription" : "Logic",
+        "icon" : "/interface/crafting/tabicon_logic.png"
+    },
+    "mechanics" : {
+        "shortdescription" : "Mechanics",
+        "icon" : "/interface/crafting/tabicon_mechanics.png"
+    },
+    
+    "bars" : {
+        "shortdescription" : "Bars",
+        "icon" : "/interface/crafting/tabicon_bars.png"
+    },
+    "ingredients" : {
+        "shortdescription" : "Mechanics",
+        "icon" : "/interface/crafting/tabicon_ingredientsbottle.png"
+    },
+    
+    "deeds" : {
+        "shortdescription" : "Deeds",
+        "icon" : "/objects/spawner/colonydeed/colonydeedicon.png"
+    },
+    "furniture" : {
+        "shortdescription" : "Furniture",
+        "icon" : "/interface/crafting/tabicon_decorations2.png"
+    },
+    "featured" : {
+        "shortdescription" : "Featured",
+        "icon" : "/objects/themed/doom/doombed/doombedicon.png"
+    },
+    
+    "mechbody" : {
+        "shortdescription" : "Mech Bodys",
+        "icon" : "/interface/crafting/tabicon_mechbody.png"
+    },
+    "mechbooster" : {
+        "shortdescription" : "Mech Boosters",
+        "icon" : "/interface/crafting/tabicon_mechbooster.png"
+    },
+    "mechlegs" : {
+        "shortdescription" : "Mech Legs",
+        "icon" : "/interface/crafting/tabicon_mechlegs.png"
+    },
+    "mecharm" : {
+        "shortdescription" : "Mech Arms",
+        "icon" : "/interface/crafting/tabicon_mecharm.png"
     }
 }

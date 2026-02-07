@@ -52,11 +52,14 @@ function arlm_ui_toggler.init()
     boundPaneName = config.getParameter("boundPaneName", "notFound")
     arlmUI_Installed = root.assetJson("/interface.config")["arlmUI_Installed"]
     
-    local temp = player.getProperty("Arlmenarum_UI_dismissScriptPane")
+    local temp = player.getProperty("Arlmenarum_UI_dismissScriptPane") or {}
     temp[boundPaneName] = false
     player.setProperty("Arlmenarum_UI_dismissScriptPane", temp)
-
     world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", boundPaneName)
+    sb.logInfo("%s : hide %s",boundPaneName, config.getParameter("hideBoundPane"))
+    if config.getParameter("hideBoundPane") then
+        world.sendEntityMessage(player.id(), "arlm_UI_hideBoundPane", boundPaneName)
+    end
     --if hasLogMapQueuer() then logMap.func:queue(0.5, "ArlmUI | Toggler " .. boundPaneName, "Loaded and arlmUI_Installed %s", arlmUI_Installed) end
 end
 
@@ -76,6 +79,9 @@ function arlm_ui_toggler.dismissed()
         player.setProperty("Arlmenarum_UI_shouldBeOpen", temp)
 
         ArlmUI.setClosed(boundPaneName)
+        if config.getParameter("hideBoundPane") then
+            world.sendEntityMessage(player.id(), "arlm_UI_showBoundPane", boundPaneName)
+        end
     end
 end
 

@@ -15,7 +15,7 @@ toggler = {
 
     init = function()
         sb.logInfo("toggler init Called")
-        message.setHandler("arlm_UI_togglePaneCheck", function(messageName, isLocal, paneName)
+        message.setHandler("arlm_UI_openPaneCheck", function(messageName, isLocal, paneName)
             if isLocal then toggler.data.postInit.paneOpen[paneName] = true end
         end)
         message.setHandler("arlm_UI_updateScript", function(messageName, isLocal, paneName)
@@ -62,13 +62,21 @@ toggler = {
                 resetTimer = 0.1
             end
         end)
+
+        message.setHandler("arlm_UI_hideBoundPane", function(messageName, isLocal, paneName)
+            if isLocal then toggler.data.shouldBeHidden[paneName] = true end
+        end)
+
+        message.setHandler("arlm_UI_showBoundPane", function(messageName, isLocal, paneName)
+            if isLocal then toggler.data.shouldBeHidden[paneName] = false end
+        end)
     end,
 
     postInit = function()
         sb.logInfo("toggler postInit Called")
         player.setProperty("Arlmenarum_UI_openedScriptPane", toggler.data.postInit.paneOpen)
         for paneName in pairs(scriptConfig["openInInit"]) do 
-            ArlmUI.togglePane(paneName)
+            ArlmUI.openPane(paneName)
         end
         --toggler.checkOverride(scriptConfig["customBoundPane"], true)
     end,
@@ -108,7 +116,7 @@ toggler = {
 			if not status.statusProperty("Arlmenarum_UI_showHUD") then
 				status.setStatusProperty("Arlmenarum_UI_showHUD", true)
                 for id in pairs(scriptConfig["openInInit"] or {}) do
-					ArlmUI.togglePane(id)
+					ArlmUI.openPane(id)
                 end
             end
             --toggler.updateVisibility(scriptConfig.visible)
@@ -220,7 +228,7 @@ toggler = {
                         if scriptConfig["customBoundPane"][panes] and scriptConfig["customBoundPane"][panes] ~= "vanilla" then
                             if hideFunc[panes] then hideFunc[panes](true) else scriptConfig.boundPane[panes]["hide"](true) end
                             if boundPaneVisibilty[panes] and (not scriptConfig["openInInit"]) then
-                                ArlmUI.togglePane(panes)
+                                ArlmUI.openPane(panes)
                             end
                         else 
                             if hideFunc[panes] then hideFunc[panes](false) else scriptConfig.boundPane[panes]["show"](true) end
@@ -247,7 +255,7 @@ toggler = {
                 if scriptConfig["customBoundPane"][panes] and scriptConfig["customBoundPane"][panes] ~= "vanilla" or scriptConfig["customPane"][panes] then
                     toggleCallback(false, panes)
                     if displayCallback(panes) and (not scriptConfig["openInInit"]) then
-                        ArlmUI.togglePane(panes)
+                        ArlmUI.openPane(panes)
                     end
                 else
                     toggleCallback(true, panes)
@@ -306,13 +314,13 @@ toggler = {
                     
                     if bool then
                         if bool then
-                            ArlmUI.togglePane(paneName)
+                            ArlmUI.openPane(paneName)
                         else
                             ArlmUI.closePane(paneName)
                         end
                     else
                         if toggler.data.shouldBeHidden[panes] ~= isOpen then
-                            ArlmUI.togglePane(paneName)
+                            ArlmUI.openPane(paneName)
                         else
                             ArlmUI.closePane(paneName)
                         end

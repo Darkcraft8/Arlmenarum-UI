@@ -1,9 +1,6 @@
--- Todo : Add any required game postInit process here
-
-
     --[[ 
         Recipe List Fetcher, fetch and insert recipes path in groups that they are present inside of... 
-        Also, getting recipes this way seem to cause less stutter than root.assetsByExtension("recipe") :D
+        Also, getting recipes this way seem to cause less stutter/shorter freeze than root.assetsByExtension("recipe") :D
     ]]
     local fileList = assets.byExtension("recipe")
     local listPath = "/d8Arlmenarum/recipeList.config"

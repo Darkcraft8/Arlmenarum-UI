@@ -39,6 +39,5 @@ function warpTo(playerUuid, deploy, ship)
 end
 
 function teamMembers()
-    if not team.isMemberOfTeam() then return end
     return player.teamMembers()
 end

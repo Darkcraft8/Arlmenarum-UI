@@ -61,7 +61,7 @@ function addQuickbar(paneCfg)
             paneCfg.buttonsCfg[buttonName]["buttonText"] = buttonParam.label or buttonName
             paneCfg.buttonsCfg[buttonName]["tooltipText"] = string.format("--[ %s ]--", buttonParam.subTitle or "Quickbar Button")
             if buttonParam.icon then
-                paneCfg.buttonsCfg[buttonName]["icon"] = buttonParam.icon
+                --paneCfg.buttonsCfg[buttonName]["icon"] = buttonParam.icon
             end
             if buttonParam.action then
                 if type(buttonParam.action) == "table" then

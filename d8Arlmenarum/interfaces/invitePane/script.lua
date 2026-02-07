@@ -100,7 +100,7 @@ timedFunction = {
                     widget.removeChild(widgetName, "portrait")
                     local cfg = {
                         type = "image",
-                        drawables = portrait,
+                        drawables = portrait or {},
                         mouseTransparent = true,
                         position = { 19, 22 },
                         maxSize = { 46, 59 },

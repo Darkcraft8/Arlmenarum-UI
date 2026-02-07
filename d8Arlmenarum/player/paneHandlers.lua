@@ -101,6 +101,7 @@
     
     local postInitTimer = 0.5
     local openPaneCheck = {}
+    local shouldHide = {}
 --
 
 -- _ENV Value
@@ -218,11 +219,6 @@
                         local isDisplayed = _isDisplayed[paneName] or scriptConfig.boundPane[paneName]["isDisplayed"]()
                         sb.logInfo("%s | %s | %s", boundPaneVisibilty[paneName], _isDisplayed[paneName], scriptConfig.boundPane[paneName]["isDisplayed"]())
                         if boundPaneVisibilty[paneName] ~= isDisplayed then
-                            if hideFunc[paneName] then
-                                hideFunc[paneName](true, "arlm_UI_resetPane")
-                            else 
-                                scriptConfig.boundPane[paneName]["hide"](true)
-                            end
                             if boundPaneVisibilty[paneName] == nil then
                                 if isDisplayed then
                                     ArlmUI.openPane(paneName)
@@ -230,17 +226,8 @@
                             else
                                 ArlmUI.closePane(paneName)
                             end
-                            if (ArlmUI.getPane(paneName) == "vanilla") then
-                                if hideFunc[paneName] then
-                                    hideFunc[paneName](false, "arlm_UI_resetPane")
-                                else 
-                                    scriptConfig.boundPane[paneName]["show"](true)
-                                end
-                            end
                         end
                         boundPaneVisibilty[paneName] = isDisplayed
-                    elseif hideFunc[paneName] then
-                        hideFunc[paneName](false, "arlm_UI_resetPane")
                     end
                     ArlmUI.dismissPane(paneName)
                     resetTimer = 0.1
@@ -258,6 +245,14 @@
                     updateScript(devMode)
                     checkOverride(paneName or scriptConfig["customBoundPane"], true)
                 end
+            end)
+
+            message.setHandler("arlm_UI_hideBoundPane", function(messageName, isLocal, paneName)
+                if isLocal then if paneName then shouldHide[paneName] = true  end end
+            end)
+
+            message.setHandler("arlm_UI_showBoundPane", function(messageName, isLocal, paneName)
+                if isLocal then if paneName then shouldHide[paneName] = false end  end
             end)
         --
         for a, b in pairs(_isDisplayed or {}) do 
@@ -383,6 +378,7 @@
                 end
 
 				updateVisibility(dt)
+                boundPaneVisiblity()
             end
         --
     end
@@ -405,20 +401,10 @@
                 if scriptConfig.boundPane[panes] then
                     boundPaneVisibilty[panes] = _isDisplayed[panes] or scriptConfig.boundPane[panes]["isDisplayed"]()
                     if scriptConfig["customBoundPane"][panes] and scriptConfig["customBoundPane"][panes] ~= "vanilla" then
-                        if hideFunc[panes] then 
-                            hideFunc[panes](true, "checkOverride") 
-                        else 
-                            scriptConfig.boundPane[panes]["hide"](true) 
-                        end
                         if boundPaneVisibilty[panes] and (not scriptConfig["openInInit"]) then
                             ArlmUI.togglePane(panes)
                         end
-                    else 
-                        if hideFunc[panes] then 
-                            hideFunc[panes](false, "checkOverride") 
-                        else 
-                            scriptConfig.boundPane[panes]["show"](true) 
-                        end
+                    else
                         ArlmUI.closePane(paneName)
                     end
                 end
@@ -446,20 +432,10 @@
                         if scriptConfig.boundPane[paneName] then
                             boundPaneVisibilty[paneName] = _isDisplayed[paneName] or scriptConfig.boundPane[paneName]["isDisplayed"]()
                             if scriptConfig["customBoundPane"][paneName] and scriptConfig["customBoundPane"][paneName] ~= "vanilla" then
-                                if hideFunc[paneName] then 
-                                    hideFunc[paneName](true, "checkOverride Table")
-                                else
-                                    scriptConfig.boundPane[paneName]["hide"](true)
-                                end
                                 if boundPaneVisibilty[paneName] and (not scriptConfig["openInInit"]) then
                                     ArlmUI.togglePane(paneName)
                                 end
-                            else 
-                                if hideFunc[paneName] then 
-                                    hideFunc[paneName](false, "checkOverride Table")
-                                else
-                                    scriptConfig.boundPane[paneName]["show"](true)
-                                end
+                            else
                                 ArlmUI.closePane(paneName)
                             end
                         end          
@@ -489,74 +465,12 @@
             if scriptConfig.skip[paneName] then
                 skip = scriptConfig.skip[paneName]
             end
-            if not skip then
-                if scriptConfig.boundPane[paneName] then
-                    local isChat = (paneName == "Chat" and (not scriptConfig["customBoundPane"]["Chat"] or scriptConfig["customBoundPane"]["Chat"] == "vanilla"))
-                    local isTeamBar = (paneName == "TeamBar") 
-                    
-                    --sb.logInfo("[Arlmenarum | UI]: should be visible %s: %s", paneName, boolean)
-                    --if isTeamBar then sb.logInfo("%s %s", paneName, scriptConfig.boundPane[paneName]) end
-                    if (not isChat) and (not isTeamBar) then
-                        if bool ~= nil then
-                            if not bool then
-                                if scriptConfig.boundPane[paneName]["isDisplayed"]() then
-                                    scriptConfig.boundPane[paneName]["hide"](true)
-                                end
-                            else
-                                if not scriptConfig.boundPane[paneName]["isDisplayed"]() then
-                                    scriptConfig.boundPane[paneName]["show"](true)
-                                end
-                            end
-                        else
-                            if not boolean then
-                                if scriptConfig.boundPane[paneName]["isDisplayed"]() then
-                                    scriptConfig.boundPane[paneName]["hide"](true)
-                                end
-                            else
-                                if not scriptConfig.boundPane[paneName]["isDisplayed"]() then
-                                    scriptConfig.boundPane[paneName]["show"](true)
-                                end
-                            end
-                        end
-                    elseif hideFunc[paneName] then -- Team bar is required for Invitation so we move it somewhere else to hide it while still allowing the invitation window to appear
-                        
-                        if bool ~= nil then
-                            if not bool then
-                                if _isDisplayed[paneName] then
-                                    hideFunc[paneName](true, "visibility")
-                                end
-                            else
-                                if not _isDisplayed[paneName] then
-                                    hideFunc[paneName](false, "visibility")
-                                end
-                            end
-                        else
-                            --sb.logInfo("%s, %s : %s", paneName, _isDisplayed[paneName], boolean)
-                            if not boolean then
-                                --sb.logInfo("trying to hide %s", paneName)
-                                if _isDisplayed[paneName] then
-                                    hideFunc[paneName](true, "visibility")
-                                end
-                            else
-                                --sb.logInfo("trying to show %s", paneName)
-                                if not _isDisplayed[paneName] then
-                                    hideFunc[paneName](false, "visibility")
-                                end
-                            end
-                        end
-                    end
-                end
-            else
+            if skip then
                 if scriptConfig.boundPane[paneName] and not scriptConfig["openInInit"][paneName] then
                     --sb.logInfo("paneName %s, %s", paneName, scriptConfig["openInInit"][paneName])
                     local isDisplayed = _isDisplayed[paneName] or scriptConfig.boundPane[paneName]["isDisplayed"]()
                     
                     if boundPaneVisibilty[paneName] ~= isDisplayed then
-                        if hideFunc[paneName] then
-                            hideFunc[paneName](true, "visibility")
-                        else
-                            scriptConfig.boundPane[paneName]["hide"](true)
-                        end
                         if boundPaneVisibilty[paneName] == nil then
                             if isDisplayed then
                                 ArlmUI.openPane(paneName)
@@ -569,6 +483,43 @@
                             end
                         end
                         boundPaneVisibilty[paneName] = isDisplayed
+                    end
+                end
+            end
+        end
+    end
+    function boundPaneVisiblity()
+        --sb.logInfo("shouldHide %s", shouldHide)
+        for paneName, bool in pairs(shouldHide or {}) do
+            if scriptConfig.boundPane[paneName] then
+                local isChat = (paneName == "Chat" and (not scriptConfig["customBoundPane"]["Chat"] or scriptConfig["customBoundPane"]["Chat"] == "vanilla"))
+                local isTeamBar = (paneName == "TeamBar")
+                local bool = not bool 
+                        
+                --sb.logInfo("[Arlmenarum | UI]: should be visible %s: %s", paneName, bool)
+                --if isTeamBar then sb.logInfo("%s %s", paneName, scriptConfig.boundPane[paneName]) end
+                if (not isChat) and (not isTeamBar) then
+                    if not bool then
+                        if scriptConfig.boundPane[paneName]["isDisplayed"]() then
+                            scriptConfig.boundPane[paneName]["hide"](true)
+                        end
+                    else
+                        if not scriptConfig.boundPane[paneName]["isDisplayed"]() then
+                            scriptConfig.boundPane[paneName]["show"](true)
+                        end
+                    end
+                elseif hideFunc[paneName] then -- Team bar is required for Invitation so we move it somewhere else to hide it while still allowing the invitation window to appear
+                    --sb.logInfo("%s, %s : %s", paneName, _isDisplayed[paneName], bool)
+                    if not bool then
+                        --sb.logInfo("trying to hide %s", paneName)
+                        if _isDisplayed[paneName] then
+                            hideFunc[paneName](true, "visibility")
+                        end
+                    else
+                        --sb.logInfo("trying to show %s", paneName)
+                        if not _isDisplayed[paneName] then
+                            hideFunc[paneName](false, "visibility")
+                        end
                     end
                 end
             end
