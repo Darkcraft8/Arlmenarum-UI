@@ -52,48 +52,6 @@ local itemIsCurrency = function(item)
     if not itemConfigStorage[itemName] then itemConfigStorage[itemName] = root.itemConfig(itemName) end
     return itemConfigStorage[itemName].parameters.currency or itemConfigStorage[itemName].config.currency
 end
-local inventoryIcon = function(itemDescriptor)
-    icon = {
-        name = "coalore",
-        count = 1,
-        parameters = {
-            inventoryIcon = {
-                {image = "/interface/x.png"}
-            }
-        }
-    }
-    if itemDescriptor then
-        local itemName = (itemDescriptor.parameters or {}).shortdescription or arlm_recipeFunc.itemName(itemDescriptor)
-        if not itemConfigStorage[itemName] then itemConfigStorage[itemName] = root.itemConfig(itemDescriptor) end
-        local itemCfg = itemConfigStorage[itemName]
-
-        local configParameter = function(p, dv)
-            return itemCfg.parameters[p] or itemCfg.config[p] or dv
-        end
-        icon.parameters.inventoryIcon = configParameter("inventoryIcon", configParameter("codexIcon", "/interface/x.png"))
-
-        if type(icon.parameters.inventoryIcon) == "string" then
-            if not (string.find(icon.parameters.inventoryIcon, "/") == 1) then
-                icon.parameters.inventoryIcon = itemCfg.directory.. icon.parameters.inventoryIcon
-            end
-        else
-            local _invIcon = {}
-            for _, drawable in pairs(icon.parameters.inventoryIcon or {}) do 
-                if not (string.find(drawable.image, "/") == 1) then
-                    drawable.image = itemCfg.directory.. drawable.image
-                end
-                table.insert(_invIcon, drawable)
-            end
-            icon.parameters.inventoryIcon = _invIcon
-        end
-
-        icon.parameters.rarity = configParameter("rarity", "common")
-        if type(itemDescriptor) == "table" then
-            icon.count = itemDescriptor.count
-        end
-    end
-    return icon
-end
 local function getshortdescription(item)
     local itemName = item 
     if type(itemName) == "table" then
@@ -1143,7 +1101,7 @@ end
                     if not price then price = itemConfig.config.price end
                     if not shortdescription then pcall(sb.logError, recipe.output) end
                     widget.setText(path..".itemName", shortdescription)
-                    widget.setItemSlotItem(path..".itemIcon", inventoryIcon(recipe.output))
+                    widget.setItemSlotItem(path..".itemIcon", recipe.output or {name = "coalore", count = 1, parameters = { inventoryIcon = { {image = "/interface/x.png"} }, price = 404, shortdescription = "output missing" } })
                     widget.setText(path..".priceLabel", price or 0)
                     widget.setVisible(path..".notcraftableoverlay", not canCraft)
                     local identifier = makeIdentifier(recipe) .. tostring(id)
