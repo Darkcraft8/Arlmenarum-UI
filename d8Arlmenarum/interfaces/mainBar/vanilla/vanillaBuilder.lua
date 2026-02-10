@@ -101,17 +101,16 @@ function prepareBtn(paneCfg, vanilla)
             color = vanilla.cursorTooltip.color
         },
         text = {
-
             deploy = vanilla.cursorTooltip.deployText,
-            arlmenarumConfig = vanilla.cursorTooltip.arlmenarumConfigText, 
-            craft = vanilla.cursorTooltip.craftingText, 
-            mmUpgrade = vanilla.cursorTooltip.mmUpgradeText, 
-            questLog = vanilla.cursorTooltip.questsText, 
-            codex = vanilla.cursorTooltip.codexText, 
-            disabled = vanilla.cursorTooltip.disabledText, 
-            beam = vanilla.cursorTooltip.beamDownText, 
-            collections = vanilla.cursorTooltip.collectionsText, 
-            beamUp = vanilla.cursorTooltip.beamUpText, 
+            arlmenarumConfig = vanilla.cursorTooltip.arlmenarumConfigText,
+            craft = vanilla.cursorTooltip.craftingText,
+            mmUpgrade = vanilla.cursorTooltip.mmUpgradeText,
+            questLog = vanilla.cursorTooltip.questsText,
+            codex = vanilla.cursorTooltip.codexText,
+            disabled = vanilla.cursorTooltip.disabledText,
+            beam = vanilla.cursorTooltip.beamDownText,
+            collections = vanilla.cursorTooltip.collectionsText,
+            beamUp = vanilla.cursorTooltip.beamUpText,
             inventory = vanilla.cursorTooltip.inventoryText,
             disabled = vanilla.cursorTooltip.disabledText
         }
