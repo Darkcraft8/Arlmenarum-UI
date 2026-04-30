@@ -1,0 +1,253 @@
+[
+    [
+        {
+          "op": "replace",
+          "path": "/mainBar/size/1",
+          "value": 185
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/questLog/pos/1",
+          "value": 160
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/questLog/poly/0",
+          "value": [0,160]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/questLog/poly/1",
+          "value": [17,160]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/questLog/poly/2",
+          "value": [17,177]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/questLog/poly/3",
+          "value": [0,177]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/inventory/pos/1",
+          "value": 140
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/inventory/poly/0",
+          "value": [0,140]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/inventory/poly/1",
+          "value": [17,140]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/inventory/poly/2",
+          "value": [17,157]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/inventory/poly/3",
+          "value": [0,157]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/craft/pos/1",
+          "value": 120
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/craft/poly/0",
+          "value": [0,120]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/craft/poly/1",
+          "value": [17,120]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/craft/poly/2",
+          "value": [17,137]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/craft/poly/3",
+          "value": [0,137]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/codex/pos/1",
+          "value": 100
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/codex/poly/0",
+          "value": [0,100]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/codex/poly/1",
+          "value": [17,100]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/codex/poly/2",
+          "value": [17,117]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/codex/poly/3",
+          "value": [0,117]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/collections/pos/1",
+          "value": 80
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/collections/poly/0",
+          "value": [0,80]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/collections/poly/1",
+          "value": [17,80]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/collections/poly/2",
+          "value": [17,97]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/collections/poly/3",
+          "value": [0,97]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/mmUpgrade/pos/1",
+          "value": 60
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/mmUpgrade/poly/0",
+          "value": [0,60]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/mmUpgrade/poly/1",
+          "value": [17,60]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/mmUpgrade/poly/2",
+          "value": [17,77]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/mmUpgrade/poly/3",
+          "value": [0,77]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/deploy/pos/1",
+          "value": 40
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/deploy/poly/0",
+          "value": [0,40]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/deploy/poly/1",
+          "value": [17,40]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/deploy/poly/2",
+          "value": [17,57]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/deploy/poly/3",
+          "value": [0,57]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/beam/pos/1",
+          "value": 20
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/beam/poly/0",
+          "value": [0,20]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/beam/poly/1",
+          "value": [17,20]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/beam/poly/2",
+          "value": [17,37]
+        },
+        {
+          "op": "replace",
+          "path": "/mainBar/beam/poly/3",
+          "value": [0,37]
+        },
+        {
+          "op": "add",
+          "path": "/cursorTooltip/arlmenarumConfigText",
+          "value": "Arlmenarum UI"
+        }
+    ],
+    [
+        { 
+            "op" : "copy",
+            "from" : "/mainBar",
+            "path" : "/mainBarVanilla"
+        }
+    ],
+    [
+      {
+        "op": "replace",
+        "path": "/mainBar/size/0",
+        "value": 0
+      },
+      {
+        "op": "replace",
+        "path": "/mainBar/size/1",
+        "value": 0
+      }
+    ],
+    
+    [
+      {
+        "op": "add",
+        "path": "/escapeDialog/lblarlmui",
+        "value": {
+          "type" : "label",
+          "position" : [110, 21.5],
+          "hAnchor" : "mid",
+	        "fontSize" : 6.75,
+          "value" : "Hold Esc To Open UI Config When Using The Vanilla Esc Menu",
+          "color" : [15, 15, 15]
+        }
+      },
+      {
+        "op": "add",
+        "path": "/arlmUI_Installed",
+        "value": true
+      }
+    ]
+]

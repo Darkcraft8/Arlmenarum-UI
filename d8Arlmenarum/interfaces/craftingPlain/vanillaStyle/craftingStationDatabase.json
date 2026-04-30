@@ -1,0 +1,31 @@
+{
+    "plain" : {
+        "note" : "it get updated on pane init",
+        "plain" : true,
+        "priority" : 10000,
+        "shortdescription" : " Basic Crafting",
+        "description" : " ^#b9b5b2;Just you, your ingredients and your hands ^green;[C]",
+        "icon" : "/interface/crafting/craftingicon.png",
+        "filter" : ["plain"],
+        "category" : [
+            {
+                "shortdescription" : "All",
+                "icon" : "/items/active/weapons/fist/fisticon.png",
+                "filter" : ["plain"],
+                "requiresBlueprint" : true
+            }
+        ]
+    },
+    "all" : {
+        "note" : "Developement Plain Category, enable if your going to test recipes or groups",
+        "plain" : false,
+        "admin" : true,
+        "populateAtRuntime" : true,
+        "priority" : -10000,
+        "shortdescription" : " EVERYTHING ^green;[DEVELOPEMENT UTILITY]^reset;",
+        "description" : " ^#b9b5b2;^set;It every recipe with separated by group category, it will take time to prepare.",
+        "icon" : "/interface/crafting/craftingicon.png",
+        "filter" : [],
+        "category" : []
+    }
+}

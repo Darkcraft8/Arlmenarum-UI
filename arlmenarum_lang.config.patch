@@ -1,0 +1,33 @@
+[
+    [
+        { 
+            "op" : "add",
+            "path" : "/Arlm_Version",
+            "value" : "v0.0.0.1"
+        }
+    ],
+    [
+        { 
+            "op" : "add",
+            "path" : "/d8Arlmenarum_UI_version",
+            "value" : "F.O.R"
+        },
+        { 
+            "op" : "add",
+            "path" : "/opensb_base_version",
+            "value" : "F.O.R"
+        }
+    ],
+    [
+        { 
+            "op" : "add",
+            "path" : "/arlmUI_Config_ListsubTitle",
+            "value" : "SELECT THE REPLACEMENT PANE OR DEFAULT"
+        },
+        { 
+            "op" : "add",
+            "path" : "/arlmUI_SaveAndQuitMessage",
+            "value" : "This ins't an serious error, you just disconnected through the lua based escape dialog."
+        }
+    ]
+]

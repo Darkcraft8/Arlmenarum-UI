@@ -1,0 +1,28 @@
+[
+  [
+    {
+      "op" : "add",
+      "path" : "/-",
+      "value" : {
+        "type": "json",
+        "path": "/d8Arlmenarum/recipeList.config"
+      }
+    },
+    {
+      "op" : "add",
+      "path" : "/-",
+      "value" : {
+        "type": "json",
+        "path": "/arlmenarum_lang.config"
+      }
+    },
+    {
+      "op" : "add",
+      "path" : "/-",
+      "value" : {
+        "type": "json",
+        "path": "/arlmenarumUI.config"
+      }
+    }
+  ]
+]
