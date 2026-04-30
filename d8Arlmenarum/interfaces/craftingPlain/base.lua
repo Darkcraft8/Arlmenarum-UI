@@ -9,7 +9,9 @@ function prepareCrafting()
     recipeList = root.assetJson("/d8Arlmenarum/recipeList.config:list")-- root.assetsByExtension("recipe")
 end
 
-function filter(recipes, filters, noCategoryFilters)
+function filterRecipes(recipes, filters, noCategoryFilters) -- filter from a list... need to make one for arrays
+    local recipes, filters, noCategoryFilters = copy(recipes), copy(filters), copy(noCategoryFilters)
+    local time = 0
     local list = {}
     if type(filters) == "string" then filters = {filters} end
     local shouldAdd = function(recipe, filters)
@@ -38,13 +40,17 @@ function filter(recipes, filters, noCategoryFilters)
         if checkCount == 150 then
             checkCount = 1
             util.wait(0.025, function() 
-                sb.setLogMap("0|arlmUICraftPane|Base|Filter", "Recipe are being sorted pls wait")
+                sb.setLogMap("0|arlmUICraftPane|Base|Filter", "Recipe are being filtered pls wait")
             end)
+            time = time + (script.updateDt() + 0.025)
         else
             checkCount = checkCount + 1
         end
+        sb.setLogMap("0|arlmUICraftPane|Base|Filter", "Recipe are being filtered pls wait : %s", checkCount)
     end
-    return list, list
+    sb.setLogMap("0|arlmUICraftPane|Base|Filter", "Finished filtering recipes in %ss", time)
+    --sb.logInfo("[arlmUICraftPane|Base|Filter] list : %s", list)
+    return list
 end
 
 function update(dt)

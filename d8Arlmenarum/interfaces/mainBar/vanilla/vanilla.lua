@@ -14,7 +14,7 @@ local warping
 
 init = function()
     ArlmUI.init()
-
+    boundPaneName = config.getParameter("boundPaneName")
     playerModes = root.assetJson("/playermodes.config")
     interfaceCfg = root.assetJson("/interface.config")
     instance_worlds = root.assetJson("/instance_worlds.config")
@@ -32,8 +32,8 @@ end
 
 update = function(dt)
     ArlmUI.update(dt)
-    if not status.statusProperty("Arlmenarum_UI_showHUD") then uninit() return end
-    if not player.getProperty("Arlmenarum_UI_shouldBeOpen")[config.getParameter("boundPaneName")] then uninit() return end
+    local shouldDismiss = not (ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName])
+    if shouldDismiss then pane.dismiss() return end
     clickEvent = nil
     populate()
     if confirmUpdate() then
@@ -79,7 +79,17 @@ uninit = function()
     canvas:clear()
     pane.dismiss()
 end
-
+dismissed = function()
+    --sb.logInfo("boundPaneName %s, shouldOpen %s, openScriptPane %s, dismissScriptPane %s", boundPaneName, ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName], ArlmUI_playerProperty.paneHandler.openScriptPane[boundPaneName], ArlmUI_playerProperty.paneHandler.dismissScriptPane[boundPaneName])
+    
+    ArlmUI.setClosed(boundPaneName)
+    ArlmUI.checkPlayerProperty()
+    ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName] = false
+    player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
+    if config.getParameter("hideBoundPane") then
+        world.sendEntityMessage(player.id(), "arlm_UI_showBoundPane", boundPaneName)
+    end
+end
 -- tooltip --
 createTooltip = function(mousePosition)
     return tooltipText
@@ -131,7 +141,7 @@ populate = function(startIndex)
                                 paneIsOpen = true
                             end
                         elseif string.lower(val.type) == "scriptpane" then
-                            if player.getProperty("Arlmenarum_UI_shouldBeOpen")[val.identifier or val.pane] then
+                            if ArlmUI_playerProperty.paneHandler.shouldOpen[val.identifier or val.pane] then
                                 image = val.open
                                 paneIsOpen = true
                             end

@@ -1,5 +1,9 @@
 {
     "info" : "this list contain image for usage based on the first filter present in a category",
+    "all" : {
+        "shortdescription" : "All",
+        "icon" : "/objects/mission/secretsign/secretsignicon.png?replace;000=0ff"
+    },
     "plain" : {
         "shortdescription" : "Plain",
         "icon" : "/items/active/weapons/fist/fisticon.png"
@@ -60,11 +64,11 @@
     },
     
     "pixelcompress" : {
-        "shortdescription" : "Storage",
+        "shortdescription" : "Compress",
         "icon" : "/interface/crafting/tabicon_pixelcompress.png"
     },
     "pixeldecompress" : {
-        "shortdescription" : "Materials",
+        "shortdescription" : "Decompress",
         "icon" : "/interface/crafting/tabicon_pixeldecompress.png"
     },
 
@@ -140,7 +144,11 @@
         "shortdescription" : "Featured",
         "icon" : "/objects/themed/doom/doombed/doombedicon.png"
     },
-    
+
+    "craftingmech" : {
+        "shortdescription" : "Mech Component",
+        "icon" : "/interface/crafting/tabicon_mechbody.png"
+    },
     "mechbody" : {
         "shortdescription" : "Mech Bodys",
         "icon" : "/interface/crafting/tabicon_mechbody.png"

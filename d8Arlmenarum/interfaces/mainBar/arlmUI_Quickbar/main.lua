@@ -13,6 +13,7 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
     local mousePos = {0, 0}
     local mouseInPane
     local interfaceCfg
+    local boundPaneName
     local function prepareVanillaMainBarButtonTextures()
         interfaceCfg = root.assetJson("/interface.config")
 
@@ -118,6 +119,8 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
     requirement = {}
 
     function init()
+        boundPaneName = config.getParameter("boundPaneName")
+        ArlmUI.checkPlayerProperty()
         ArlmUI:init()
         arlmUICFG = ArlmUI.getConfig()
         list = root.assetJson("/d8Arlmenarum/interfaces/mainBar/list.json")
@@ -149,8 +152,9 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
     end
 
     function update(dt)
-        if not status.statusProperty("Arlmenarum_UI_showHUD") then uninit() return end
-        if not player.getProperty("Arlmenarum_UI_shouldBeOpen")[config.getParameter("boundPaneName")] then uninit() return end
+        ArlmUI.update(dt)
+        local shouldDismiss = not (ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName])
+        if shouldDismiss then pane.dismiss() return end
         if buttonList then
             --sb.setLogMap("QuickBar Timer ", configUpdateTimer)
             if configUpdateTimer > 0 then configUpdateTimer = configUpdateTimer - dt else
@@ -244,7 +248,21 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
     end
 
     function uninit()
-        pane.dismiss()
+        sb.logInfo("%s uninit", boundPaneName)
+    end
+
+    function dismissed()
+        --[[]]
+        --sb.logInfo("boundPaneName %s, shouldOpen %s, openScriptPane %s, dismissScriptPane %s", boundPaneName, ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName], ArlmUI_playerProperty.paneHandler.openScriptPane[boundPaneName], ArlmUI_playerProperty.paneHandler.dismissScriptPane[boundPaneName])
+
+        ArlmUI.setClosed(boundPaneName)
+        ArlmUI.checkPlayerProperty()
+        ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName] = false
+        player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
+        if config.getParameter("hideBoundPane") then
+            world.sendEntityMessage(player.id(), "arlm_UI_showBoundPane", boundPaneName)
+        end
+        --]]
     end
 
     function cursorOverride(mousePosition)

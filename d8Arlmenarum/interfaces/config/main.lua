@@ -8,13 +8,14 @@ end
 local initTimer = 2
 function update(dt)
     if initTimer > 0 then initTimer = initTimer - 1 return end
+    ArlmUI.update(dt)
 end
 
 function uninit()
     if initTimer <= 0 then
-        local bools = player.getProperty("Arlmenarum_UI_openedScriptPane")
-        bools["arlmenarumConfig"] = false
-        player.setProperty("Arlmenarum_UI_openedScriptPane", bools)
+        ArlmUI.update()
+        ArlmUI_playerProperty.paneHandler.openScriptPane["arlmenarumConfig"] = false
+        player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
     end
     pane.dismiss()
 end

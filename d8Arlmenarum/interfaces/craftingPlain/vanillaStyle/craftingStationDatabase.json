@@ -17,20 +17,15 @@
         ]
     },
     "all" : {
-        "note" : "Developement Plain Category",
+        "note" : "Developement Plain Category, enable if your going to test recipes or groups",
         "plain" : false,
+        "admin" : true,
+        "populateAtRuntime" : true,
         "priority" : -10000,
-        "shortdescription" : " EVERYTHING ^green;[DEVELOPEMENT]^reset;",
-        "description" : " ^#b9b5b2;^set;It every recipe with the ^red;`all`^reset; group",
+        "shortdescription" : " EVERYTHING ^green;[DEVELOPEMENT UTILITY]^reset;",
+        "description" : " ^#b9b5b2;^set;It every recipe with separated by group category, it will take time to prepare.",
         "icon" : "/interface/crafting/craftingicon.png",
-        "filter" : ["all"],
-        "category" : [
-            {
-                "shortdescription" : "All",
-                "icon" : "/items/active/weapons/fist/fisticon.png",
-                "filter" : ["all"],
-                "requiresBlueprint" : false
-            }
-        ]
+        "filter" : [],
+        "category" : []
     }
 }

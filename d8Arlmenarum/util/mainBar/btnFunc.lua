@@ -13,16 +13,5 @@ require "/d8Arlmenarum/interfaces/config.lua"
     
     scriptPaneAction = function(value)
         ArlmUI.togglePane(value.identifier, value.pane)
-
-        --[[ -- Was turned into a ArlmUI Config/Util Function
-            if not player.getProperty("Arlmenarum_UI_openedScriptPane") then player.setProperty("Arlmenarum_UI_openedScriptPane", {}) end
-            local bools = player.getProperty("Arlmenarum_UI_openedScriptPane")
-            local bool = bools[value.identifier or value.pane]
-            if not bool then
-                player.interact("scriptPane", value.pane)
-            end
-            bools[value.identifier or value.pane] = not bool
-            player.setProperty("Arlmenarum_UI_openedScriptPane", bools)
-        ]]
     end
 --

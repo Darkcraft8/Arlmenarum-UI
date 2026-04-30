@@ -9,5 +9,5 @@
   "require" : ["d8_sharedFiles", "d8Arlmenarum_System"],
   "tags" : "Miscellaneous|Dungeons|Mechanics",
   "version" : "Dev:0.1.0",
-  "scripts": {"postLoad": ["/d8Arlmenarum/player/postInit.lua"]}
+  "scripts": {}
 }

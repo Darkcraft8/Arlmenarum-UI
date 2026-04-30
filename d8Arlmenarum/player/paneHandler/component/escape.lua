@@ -1,12 +1,12 @@
 local QQQTimer = 0.0 -- the name is a reference to the elder scrolls
 local lastEscHeld
 local coEscape
-local leaveEscapeOpen = false -- for multiplayer
+local leaveEscapeOpen = false -- boolean for multiplayer/pause-less environement
 local function openEsc(alt)
     if not alt then
         if ArlmUI.getPane("EscapeDialog") then
             coEscape = coroutine.create(function()
-                ArlmUI.openPane("EscapeDialog")
+                ArlmUI.openPane("EscapeDialog", nil, true)
             end)
         else
             coEscape = coroutine.create(function()
@@ -46,7 +46,7 @@ escape = {
                         if ArlmUI.getPane("EscapeDialog") ~= "vanilla" then
                             coEscape = coroutine.create(function()
                                 coroutine.yield() --util.wait(0.025)
-                                ArlmUI.openPane("EscapeDialog")
+                                ArlmUI.openPane("EscapeDialog", nil, true)
                             end)
                         else
                             coEscape = coroutine.create(function()

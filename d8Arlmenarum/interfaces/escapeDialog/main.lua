@@ -31,6 +31,10 @@ function update(dt)
     self.mousePosition = {0, 0}
 end
 
+function dismissed()
+    player.setProperty("ArlmUI_customEscapeOpen", false)
+end
+
 function sort(a, b)
     return (a.priority or 0) > (b.priority or 0)
 end

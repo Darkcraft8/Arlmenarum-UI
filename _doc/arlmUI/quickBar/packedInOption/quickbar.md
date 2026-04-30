@@ -12,8 +12,7 @@
   `priority` : -- The priority of the button, determine where it placed (Higher -> Top, Lower -> Bottom) in the list</br>
   `action` : -- The action executed when the button is pressed</br>
   `args` : -- The list of argument given to the action</br>
-  `requireCond` : -- the condition for requirement
-  it can be `all`, `any`</br>
+  `requireCond` : -- the condition for requirement it can be `all`, `any`</br>
   `require` : -- list of requirement... they can either be a simple string (no args) or a table `["requirementName", [ARGS]]`</br>
   `showWhen` : -- the same as the requirement tables except that it govern if the button is shown/added to the list</br>
   `requireInvert` : -- this boolean will invert the result of the requirement after all the check and the condition</br>
