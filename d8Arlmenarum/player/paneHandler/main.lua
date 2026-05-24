@@ -4,6 +4,7 @@
     Pane Replacement On The Fly (ex: Crafting Pane) doesn't work for now | Fixed
 
 --[[]]
+-- Check for the usage of universe client script to make it better
 require "/scripts/vec2.lua"
 require "/scripts/util.lua"
 require "/d8Arlmenarum/interfaces/config.lua"
@@ -16,7 +17,7 @@ require "/d8Arlmenarum/player/paneHandler/component/toggler.lua"
     local cfg = {}
     local errorSent = {}
 -- Global
-    ArlmUI_playerProperty = {}
+    --ArlmUI_playerProperty = {}
     function updateScript(devMode)
         scriptConfig = ArlmUI.getConfig(devMode)
         -- binding pane
@@ -52,8 +53,8 @@ require "/d8Arlmenarum/player/paneHandler/component/toggler.lua"
     end
     
     function propertyPrepare()
-        if not player.getProperty("Arlmenarum_UI") then player.setProperty("Arlmenarum_UI", {}) end
-        ArlmUI_playerProperty = player.getProperty("Arlmenarum_UI")
+        --if not player.getProperty("Arlmenarum_UI") then player.setProperty("Arlmenarum_UI", {}) end
+        --shared.ArlmUI.playerProperty = player.getProperty("Arlmenarum_UI")
 
         for _, funcPath in pairs(cfg["propertyPrepareFunc"] or {}) do 
             local callback = findCallback(funcPath)
@@ -72,7 +73,7 @@ require "/d8Arlmenarum/player/paneHandler/component/toggler.lua"
                 end
             end
         end
-        player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
+        --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
     end
 
     function init()
@@ -83,7 +84,7 @@ require "/d8Arlmenarum/player/paneHandler/component/toggler.lua"
         if ArlmUI.init then ArlmUI.init() end
         devMode = cfg.devMode or false
 
-        player.setProperty("ArlmUI_customEscapeOpen", false)
+        shared.ArlmUI.ArlmUI_customEscapeOpen = false
         interfaceCfg = root.assetJson("/interface.config")
         sb.logInfo("[Arlmenarum | UI]: Bindings vanilla pane")
         updateScript(devMode)
@@ -175,15 +176,15 @@ require "/d8Arlmenarum/player/paneHandler/component/toggler.lua"
                 end
             end
         end
-        player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
+        --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
         cleanProperty()
     end
 --
 
 -- Versioning
     function cleanProperty()
-        player.setProperty("Arlmenarum_UI_openedScriptPane", nil)
-        player.setProperty("Arlmenarum_UI_shouldBeOpen", nil)
-        player.setProperty("Arlmenarum_UI_dismissScriptPane", nil)
+        --player.setProperty("Arlmenarum_UI_openedScriptPane", nil)
+        --player.setProperty("Arlmenarum_UI_shouldBeOpen", nil)
+        --player.setProperty("Arlmenarum_UI_dismissScriptPane", nil)
     end
 --

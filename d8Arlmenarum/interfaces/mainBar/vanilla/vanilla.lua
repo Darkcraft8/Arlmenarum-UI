@@ -32,7 +32,7 @@ end
 
 update = function(dt)
     ArlmUI.update(dt)
-    local shouldDismiss = not (ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName])
+    local shouldDismiss = not (shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName])
     if shouldDismiss then pane.dismiss() return end
     clickEvent = nil
     populate()
@@ -80,12 +80,12 @@ uninit = function()
     pane.dismiss()
 end
 dismissed = function()
-    --sb.logInfo("boundPaneName %s, shouldOpen %s, openScriptPane %s, dismissScriptPane %s", boundPaneName, ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName], ArlmUI_playerProperty.paneHandler.openScriptPane[boundPaneName], ArlmUI_playerProperty.paneHandler.dismissScriptPane[boundPaneName])
+    --sb.logInfo("boundPaneName %s, shouldOpen %s, openScriptPane %s, dismissScriptPane %s", boundPaneName, shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName], shared.ArlmUI.playerProperty.paneHandler.openScriptPane[boundPaneName], shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[boundPaneName])
     
     ArlmUI.setClosed(boundPaneName)
     ArlmUI.checkPlayerProperty()
-    ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName] = false
-    player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
+    shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName] = false
+    --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
     if config.getParameter("hideBoundPane") then
         world.sendEntityMessage(player.id(), "arlm_UI_showBoundPane", boundPaneName)
     end
@@ -141,7 +141,7 @@ populate = function(startIndex)
                                 paneIsOpen = true
                             end
                         elseif string.lower(val.type) == "scriptpane" then
-                            if ArlmUI_playerProperty.paneHandler.shouldOpen[val.identifier or val.pane] then
+                            if shared.ArlmUI.playerProperty.paneHandler.shouldOpen[val.identifier or val.pane] then
                                 image = val.open
                                 paneIsOpen = true
                             end

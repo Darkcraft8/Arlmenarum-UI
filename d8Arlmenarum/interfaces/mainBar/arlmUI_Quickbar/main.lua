@@ -120,9 +120,10 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
 
     function init()
         boundPaneName = config.getParameter("boundPaneName")
-        ArlmUI.checkPlayerProperty()
+        --ArlmUI.checkPlayerProperty()
         ArlmUI:init()
         arlmUICFG = ArlmUI.getConfig()
+
         list = root.assetJson("/d8Arlmenarum/interfaces/mainBar/list.json")
         prepareVanillaMainBarButtonTextures()
         -- addQuickbar()
@@ -136,6 +137,8 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
     end
 
     function displayed()
+        shared.ArlmUI.playerProperty.paneHandler.openScriptPane[boundPaneName] = true
+        shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[boundPaneName] = false
     end
 
     function ArlmUI.getPane(paneName, defaultValue, returnPath) -- small override
@@ -153,7 +156,7 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
 
     function update(dt)
         ArlmUI.update(dt)
-        local shouldDismiss = not (ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName])
+        local shouldDismiss = not (shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName])
         if shouldDismiss then pane.dismiss() return end
         if buttonList then
             --sb.setLogMap("QuickBar Timer ", configUpdateTimer)
@@ -253,12 +256,12 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
 
     function dismissed()
         --[[]]
-        --sb.logInfo("boundPaneName %s, shouldOpen %s, openScriptPane %s, dismissScriptPane %s", boundPaneName, ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName], ArlmUI_playerProperty.paneHandler.openScriptPane[boundPaneName], ArlmUI_playerProperty.paneHandler.dismissScriptPane[boundPaneName])
+        --sb.logInfo("boundPaneName %s, shouldOpen %s, openScriptPane %s, dismissScriptPane %s", boundPaneName, shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName], shared.ArlmUI.playerProperty.paneHandler.openScriptPane[boundPaneName], shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[boundPaneName])
 
         ArlmUI.setClosed(boundPaneName)
-        ArlmUI.checkPlayerProperty()
-        ArlmUI_playerProperty.paneHandler.shouldOpen[boundPaneName] = false
-        player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
+        --ArlmUI.checkPlayerProperty()
+        shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName] = false
+        --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
         if config.getParameter("hideBoundPane") then
             world.sendEntityMessage(player.id(), "arlm_UI_showBoundPane", boundPaneName)
         end

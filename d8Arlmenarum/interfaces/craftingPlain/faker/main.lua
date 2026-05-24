@@ -111,14 +111,18 @@
 			local number = getSpinCount()
 			local max = 1
 			local min = 0
-			if curRecipe then
-				max = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
-				if max > 0 then
-					min = 1
+			number = (number + 1) % 10000
+			--[[
+				if curRecipe then
+					max = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
+					if max > 0 then
+						min = 1
+					end
 				end
-			end
-			number = math.max((number + 1) % (max + 1), min)
+				number = math.max((number + 1) % (max + 1), min)
+			--]]
 			widget.setText("tbSpinCount", "x"..number)
+			tbSpinCountUpdate(widgetName)
 		end,
 
 		down = function(widgetName)
@@ -128,13 +132,19 @@
 				min = 1
 			end
 			number = number - 1
-			if number < min then
-				number = min
-				if curRecipe then
-					number = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
+			--[[
+				if number < min then
+					number = min
+					if curRecipe then
+						number = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
+					end
 				end
+			]]
+			if number < 1 then
+				number = 9999
 			end
 			widget.setText("tbSpinCount", "x"..number)
+			tbSpinCountUpdate(widgetName)
 		end
 	}
 	tbSpinCountExit = function(widgetName)
@@ -145,24 +155,44 @@
 			widget.setText("tbSpinCount", "x" .. widget.getText("tbSpinCount"))
 		end
 		if curRecipe then
-			local max = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
+			--local max = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
 			--sb.logInfo("canCraft %s", max)
-			if max > 0 then
-				--sb.logInfo("getSpinCount %s", getSpinCount())
-				if getSpinCount() <= 0 then
-					widget.setText("tbSpinCount", "x" .. 1)
-				elseif getSpinCount() > max then
-					widget.setText("tbSpinCount", "x" .. max)
+			tbSpinCountUpdate(widgetName)
+			--[[
+				if max > 0 then
+					--sb.logInfo("getSpinCount %s", getSpinCount())
+					if getSpinCount() <= 0 then
+						widget.setText("tbSpinCount", "x" .. 1)
+					elseif getSpinCount() > max then
+						widget.setText("tbSpinCount", "x" .. max)
+					end
+				else
+					widget.setText("tbSpinCount", "x0")
 				end
-			else
-				widget.setText("tbSpinCount", "x0")
-			end
+			--]]
 		else
 			widget.setText("tbSpinCount", "x0")
 		end
 		widget.blur("tbSpinCount")
 	end
 	tbSpinCount = function(widgetName) end
+	tbSpinCountUpdate = function(widgetName)
+		local max = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
+		widget.setButtonEnabled("btnCraft", true)
+		if getSpinCount() <= 0 then
+			widget.setText("tbSpinCount", "x" .. 1)
+		end
+		if getSpinCount() > 9999 then
+			widget.setText("tbSpinCount", "x" .. 1)
+		end
+		if getSpinCount() > max then
+			widget.setButtonEnabled("btnCraft", false)
+		end
+		if max <= 0 then
+			widget.setButtonEnabled("btnCraft", false)
+		end
+		return max
+	end
 
 	btnCraft = function(widgetName, data)
 		local data = recipeCfg[data.id] or {}
@@ -210,8 +240,8 @@
 			widget.setData("btnCraft", {})
 			widget.setButtonEnabled("btnCraft", false)
 
-			widget.setButtonEnabled("spinCount.up", false)
-			widget.setButtonEnabled("spinCount.down", false)
+			widget.setButtonEnabled("spinCount.up", true)
+			widget.setButtonEnabled("spinCount.down", true)
 		end
 		if selected then
 			reset()
@@ -253,16 +283,20 @@
 
 	categories = function(index, data)
 		filters = data.filter or {}
+		if not widget.getSelectedData("categories") then filters = {} end
 		updateRecipeList(script.updateDt(), true)
 	end
 
-	rarities = function(a, b, c, d)
-		sb.logInfo("rarities | %s, %s, %s, %s", a, b, c, d)
+	rarities = function(index, data)
+		sb.logInfo("index %s, data %s", index, data)
+		searchedRarity = data.rarity
 	end
 
-	filter = function(a, b, c, d)
-		sb.logInfo("filter | %s, %s, %s, %s", a, b, c, d)
+	filter = function(widgetName)
+		searchedName = widget.getText(widgetName)
+		if searchedName == "" then searchedName = nil end
 	end
+	filterExit = function(widgetName) widget.blur(widgetName) end
 
 	close = function()
 		pane.dismiss()
@@ -273,6 +307,7 @@
 		gui = config.getParameter("gui")
 		D8Tooltip:init()
 		craftingPane.init()
+		widget.setVisible(itemListPath, false)
 	end
 	
 	displayed = function()
@@ -352,16 +387,17 @@
 	recipeUpTimer = 0
 	updateRecipeList = function(dt, force)
 		if (recipeUpTimer > 0) and (not force) then recipeUpTimer = recipeUpTimer - dt return else recipeUpTimer = 0.25 end
-		local canCraft = arlm_recipeFunc.canCraftRecipes(recipes or {}, true, player.isAdmin()) or {}
+		local canCraft = arlm_recipeFunc.canCraftRecipes(recipeCfg or {}, true, player.isAdmin()) or {}
 		if not (canCraft and widgetList) then return end
-		for i, path in pairs(widgetList or {}) do
-			widget.setVisible(path..".notcraftableoverlay", (canCraft[i] == 0) or false)
-			widget.setVisible(path..".newIcon", false)
+		for i, b in pairs(recipeCfg or {}) do
+			widget.setVisible(b.path..".notcraftableoverlay", (canCraft[i] == 0) or false)
+			widget.setVisible(b.path..".newIcon", false)
 		end
 			
 		local hiddenList = {}
-		for i, b in pairs(recipes or {}) do
+		for i, b in pairs(recipeCfg or {}) do
 			-- has material
+			--sb.logInfo("%s", b.path)
 			local hasMaterial = true
 			if filterHaveMaterials then 
 				hasMaterial = (canCraft[i] >= 1) or false
@@ -370,7 +406,7 @@
 			-- know recipe
 			local knowRecipe = true
 			knowRecipe = player.blueprintKnown(b.output)
-			if (not requiresBlueprint) then knowRecipe = true end
+			if (not requiresBlueprint) or player.isAdmin() then knowRecipe = true end
 			
 			-- any filter in group is present
 			local inCategories = true
@@ -389,15 +425,123 @@
 					inCategories = false
 				end
 			end
-			hiddenList[widgetList[i]] = not (hasMaterial and knowRecipe and inCategories)
-	   end
-	   layout:resize(itemListPath, hiddenList, widgetList, true)
-	end
 
+			local hasRarity = true
+			if searchedRarity then 
+				local hide = true
+				for _, rarity in pairs(searchedRarity or {}) do
+					if string.lower(rarity) == string.lower(b.rarity) then 
+						hide = false
+						break
+					end
+				end
+				if hide then
+					hasRarity = false
+				end
+			end
+			local nameFound = true
+			if searchedName then
+				nameFound = (string.find(string.lower(b.identifier), string.lower(searchedName)) or string.find(string.lower(b.shortdescription), string.lower(searchedName)))
+			end
+			hiddenList[b.path] = not (hasMaterial and knowRecipe and inCategories and hasRarity and nameFound)
+	   	end
+	   	layout:resize(itemListPath, hiddenList, widgetList, true)
+		widget.setVisible(itemListPath, true)
+	end
+	rarityPriority = { -- it the order of addition to the table
+		common = 0,
+		uncommon = 1,
+		rare = 2,
+		legendary = 3,
+		essential = 4,
+	}
+	recipeSort = function(recipes) -- Rarity > Category > Value > Name
+		local result = {}
+		local sort = {
+			rarity = {
+				common = {},
+				uncommon = {},
+				rare = {},
+				legendary = {},
+				essential = {},
+			},
+			category = {},
+			shortdescription = {}
+		}
+		for _, a in pairs(recipes) do -- separating by rarities
+			table.insert(sort.rarity[string.lower(arlm_recipeFunc.configParameter(a.output, "rarity"))], a)
+		end
+		-- categories
+			local added = {}
+			for _, a in pairs(recipes) do -- separating the categories
+				local cat = arlm_recipeFunc.configParameter(a.output, "category") or "ZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+				if not added[string.lower(cat)] then
+					table.insert(sort.category, string.lower(cat))
+					added[string.lower(cat)] = true
+				end
+			end
+			table.sort(sort.category, function(a, b) -- sorting the categories by alphabetical order
+				return a < b
+			end)
+			local temp = {}
+			for i, c in pairs(sort.category) do temp[c] = (i * 1000000) end -- giving value for sorting
+			sort.category = copy(temp)
+		--
+		-- shortdescription
+			local added = {}
+			for _, a in pairs(recipes) do -- separating the shortdescription
+				local s = arlm_recipeFunc.configParameter(a.output, "shortdescription") or "ZZZZZZZZZZZZZZZZZZZZZZZZZZ"
+				if not added[string.lower(s)] then
+					table.insert(sort.shortdescription, string.lower(s))
+					added[string.lower(s)] = true
+				end
+			end
+			table.sort(sort.shortdescription, function(a, b) -- sorting the shortdescription by alphabetical order
+				return a < b
+			end)
+			local temp = {}
+			for i, c in pairs(sort.shortdescription) do temp[c] = (i * 1) end -- giving value for sorting
+			sort.shortdescription = copy(temp)
+		-- 
+		-- price
+			for r, _ in pairs(sort.rarity) do
+				table.sort(sort.rarity[r], function(a, b) -- sort by the category and price
+					local a_cat = string.lower(arlm_recipeFunc.configParameter(a.output, "category") or "ZZZZZZZZZZZZZZZZZZZZZZZZZZ")
+					local b_cat = string.lower(arlm_recipeFunc.configParameter(b.output, "category") or "ZZZZZZZZZZZZZZZZZZZZZZZZZZ")
+
+					local a_price = arlm_recipeFunc.configParameter(a.output, "price") or 0
+					local b_price = arlm_recipeFunc.configParameter(b.output, "price") or 0
+					
+					local a_Sd = string.lower(arlm_recipeFunc.configParameter(a.output, "shortdescription") or "ZZZZZZZZZZZZZZZZZZZZZZZZZZ")
+					local b_Sd = string.lower(arlm_recipeFunc.configParameter(b.output, "shortdescription") or "ZZZZZZZZZZZZZZZZZZZZZZZZZZ")
+
+					local a_value = (sort.category[a_cat] + sort.shortdescription[a_Sd]) - (a_price * 10000)
+					local b_value = (sort.category[b_cat] + sort.shortdescription[b_Sd]) - (b_price * 10000)
+					return a_value < b_value
+				end)
+			end
+		--
+		local preFinal = {}
+		for _, a in pairs(sort.rarity) do 
+			table.insert(preFinal, {rarity = _, content = a})
+		end
+		table.sort(preFinal, function(a, b)
+			return rarityPriority[a.rarity] > rarityPriority[b.rarity]
+		end)
+
+		for _, a in pairs(preFinal) do 
+			for _, b in pairs(a.content) do 
+				table.insert(result, b)
+			end
+		end
+		return result
+	end
 	populateList = function()
 		widget.clearListItems(itemListPath)
 		widgetList = {}
 		recipeCfg = {}
+		widget.setVisible(itemListPath, false)
+		recipes = recipeSort(recipes)
 		for i, recipe in pairs(recipes or {}) do 
 			local id = widget.addListItem(itemListPath)
 			local path = itemListPath .. "." .. id
@@ -418,12 +562,21 @@
 			end
 
 			widget.setItemSlotItem(path..".itemIcon", recipe.output)
+			local item = root.itemConfig(recipe.output)
 			recipeCfg[id] = {
+				index = i,
+				path = path,
+
 				input = input, 
 				currencyInput = currencyInput,
 				output = recipe.output,
 				matchInputParameters = recipe.matchInputParameters,
-				duration = recipe.duration
+				duration = recipe.duration,
+				groups = recipe.groups,
+
+				rarity = arlm_recipeFunc.configParameter(recipe.output, "rarity"),
+				shortdescription = arlm_recipeFunc.configParameter(recipe.output, "shortdescription"),
+				identifier = arlm_recipeFunc.itemName(recipe.output)
 			}
 			widget.setData(path, {index = id})
 			table.insert(widgetList, path)

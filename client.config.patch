@@ -1,0 +1,8 @@
+[
+  [
+    { "op" : "add",
+      "path" : "/universeScriptContexts/Arlmenarum_UI",
+      "value" : ["/d8Arlmenarum/player/paneHandler/universeClient.lua"]
+    }
+  ]
+]

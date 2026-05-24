@@ -1,0 +1,26 @@
+local default = {
+    playerProperty = {
+        paneHandler = {
+            postInitDone = false,
+            openScriptPane = {},
+            shouldOpen = {},
+            dismissScriptPane = {}
+        },
+        timer = 0
+    }
+}
+shared = shared or {}
+shared.ArlmUI = shared.ArlmUI or default
+-- has access to world
+function init() -- on server entering
+    --sb.logInfo("universe client init") sb.logInfo("shared.ArlmUI %s", sb.printJson(shared.ArlmUI, 1))
+    shared = shared or {}
+    shared.ArlmUI = shared.ArlmUI or default
+    sb.logInfo("ArlmUI Session Initialised")
+end
+
+function uninit() -- on server exit
+    --sb.logInfo("universe client uninit") sb.logInfo("shared.ArlmUI %s", sb.printJson(shared.ArlmUI, 1))
+    shared.ArlmUI = default
+    sb.logInfo("ArlmUI Session Reseted")
+end

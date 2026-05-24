@@ -17,6 +17,9 @@ require "/scripts/poly.lua"
        could be a result of the old pane handler toggling system, need testing to see if it still present with the new one,
        this seem to stem from the postInit, might need to add a delay before it get called upon so that pane can tell the handler 
          that they are open
+    - Depending on an unknown factor, the pane may chose to not register valid crafting station
+    - 
+    Profession Crafting Station From RPG Growth get registered even when the player isn't the correct profession
 ]]
 local additionLimit = 20
 local additionCount = 0
@@ -138,12 +141,15 @@ local adminMode = false
     end
 --
 function init() -- happen before displayed
+
     adminMode = player.isAdmin()
     widget.setText("state", stateWidgetText)
-    ArlmUI_playerProperty = player.getProperty("Arlmenarum_UI") or {}
+    --ArlmUI_playerProperty = player.getProperty("Arlmenarum_UI") or {}
     D8Tooltip:init()
     paneName = config.getParameter("boundPaneName", "ReplaceMe")
     world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", paneName)
+    shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] = true
+    shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] = false
     
 	if config.getParameter("hideBoundPane") then
         world.sendEntityMessage(player.id(), "arlm_UI_hideBoundPane", paneName)
@@ -169,11 +175,6 @@ function init() -- happen before displayed
 end
 
 function displayed() -- happen only when first displayed
-    --sb.logInfo("crafting pane %s", sb.makeUuid())
-
-    ArlmUI_playerProperty.paneHandler.openScriptPane[paneName] = true
-    player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
-
     widget.setChecked("btnFilterHaveMaterials", root.getConfigurationPath("crafting.filterHaveMaterials"))
     local useSmallIcon = root.getConfigurationPath("crafting.useSmallIcon")
     if useSmallIcon == nil then
@@ -235,8 +236,8 @@ function displayed() -- happen only when first displayed
             end
         --
         -- All Crafting
-            if craftingStationDatabase.all.populateAtRuntime and craftingStationDatabase.all.plain then
-                local recipeList = root.assetJson("/d8Arlmenarum/recipeList.config:byGroup")
+            if craftingStationDatabase.all.populateAtRuntime and craftingStationDatabase.all.plain then -- will cause the script to crash if too many recipe group exist, only exist to debug groups and such
+                local recipeList = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:byGroup")
                 for group, recipe in pairs(recipeList or {}) do
                     local simpleInfo = catSimpleInfo[group] or {}
                     local newCategory = {
@@ -271,32 +272,32 @@ function displayed() -- happen only when first displayed
     if adminMode then widget.setText("tbSpinCount", "x" .. 1) end
     populateSource()
 end
-
-local ArlmUI_playerProperty_timer = 0
+--[[
+local shared.ArlmUI.playerProperty.timer = 0
 function ArlmUI_checkPlayerProperty(dt)
-    if ArlmUI_playerProperty_timer > 0 then
-        ArlmUI_playerProperty_timer = ArlmUI_playerProperty_timer - dt
+    if shared.ArlmUI.playerProperty.timer > 0 then
+        shared.ArlmUI.playerProperty.timer = shared.ArlmUI.playerProperty.timer - dt
     else
-        ArlmUI_playerProperty = player.getProperty("Arlmenarum_UI") or {}
-        ArlmUI_playerProperty_timer = 0.1
+        --shared.ArlmUI.playerProperty = player.getProperty("Arlmenarum_UI") or {}
+        shared.ArlmUI.playerProperty.timer = 0.1
     end
-end
+end]]
 
 function update(dt)
-    ArlmUI_checkPlayerProperty(dt)
     -- postInit handling
-        if not (ArlmUI_playerProperty.paneHandler or {paneHandler = {}}).postInitDone then 
-            world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", paneName)
+        if not (shared.ArlmUI.playerProperty.paneHandler or {paneHandler = {}}).postInitDone then 
+            shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] = true
+            shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] = false
         end
     --
-    _update(dt)
+    if _update then _update(dt) end
     D8Tooltip:update(dt)
-    
-    local shouldBeOpen = ArlmUI_playerProperty.paneHandler.shouldOpen[paneName]
-    local dismissRequested = ArlmUI_playerProperty.paneHandler.dismissScriptPane[paneName] or false
+    if not shared.ArlmUI.playerProperty.paneHandler then return end
+    local shouldBeOpen = shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName]
+    local dismissRequested = shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName]
     if dismissRequested then pane.dismiss() end
     --sb.setLogMap("boundPaneName", "%s, shouldBeOpen %s", paneName, shouldBeOpen)
-    if doExit ~= not shouldBeOpen then
+    if doExit ~= (not shouldBeOpen) then
         if not shouldBeOpen then
             panePose = pane.getPosition()
         end
@@ -581,8 +582,8 @@ function dismissed()
         interface.bindRegisteredPane(config.getParameter("boundPane"))["dismiss"]()
     end
 
-    ArlmUI_playerProperty.paneHandler.shouldOpen[paneName] = false
-    player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
+    shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName] = false
+    --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
 
     ArlmUI.setClosed(paneName)
     if config.getParameter("hideBoundPane") then
@@ -591,8 +592,9 @@ function dismissed()
 end
 
 function uninit()
-    if ArlmUI_playerProperty.paneHandler.dismissScriptPane[paneName] or (not ArlmUI_playerProperty.paneHandler.shouldOpen[paneName]) then
-        --pane.dismiss()
+    sb.logInfo("uninit called")
+    if shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] or (not shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName]) then
+        pane.dismiss()
     end
     D8Tooltip:uninit()
     pane.dismiss()
@@ -696,10 +698,11 @@ end
     function objectQuery(dt)
         --sb.setLogMap("2 |objectQueryTimer", "%s", objectQueryTimer)
         
-        if objectQueryTimer > 0 then objectQueryTimer = objectQueryTimer - dt else
+        if (objectQueryTimer > 0) and player.id() then objectQueryTimer = objectQueryTimer - dt else
             objectQueryTimer = 1.5
             local interactRadius = (playerConfig.interactRadius or 5) + 1
-            local objectQuery = objectsInInteractionRange(world.entityPosition(player.id()), interactRadius)--world.objectQuery(world.entityPosition(player.id()), interactRadius)
+            local objectQuery = {}--objectsInInteractionRange(world.entityPosition(player.id()), interactRadius)--
+            objectQuery = world.objectQuery(world.entityPosition(player.id()), interactRadius)
             local returnFilter = function(path, objectId)
                 if not objectAnalisesStorage[path] then
                     objectAnalisesStorage[path] = (world.getObjectParameter(objectId, "interactData") or {}).filter
@@ -980,7 +983,7 @@ end
     objectsInInteractionRange = function(aimPos, radius)
         local playerConfig = root.assetJson("/player.config")
         local playId = player.id()
-        local aimPos = aimPos or world.entityAimPosition(playId)
+        local aimPos = aimPos or world.entityAimPosition(playId) or {0, 0}
         local interactRadius = ((radius or playerConfig.interactRadius or 5) + 1)
         local options = {
             withoutEntityId = playId,
@@ -992,7 +995,7 @@ end
         for i, e in pairs(nearbyObjects or {}) do
             local interactAction = world.getObjectParameter(e, "interactAction")
             if interactAction then
-                local dist = world.magnitude(world.entityPosition(e), world.entityPosition(playId))
+                local dist = world.magnitude(world.entityPosition(e) or {0, 0}, world.entityPosition(playId) or {0, 0})
                 if dist <= interactRadius then
                     table.insert(objects, e)
                 end

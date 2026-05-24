@@ -4,12 +4,14 @@ require "/d8Arlmenarum/interfaces/escapeDialog/requirement.lua"
 
 local widgetList = {}
 function init()
+    shared.ArlmUI = shared.ArlmUI or {}
+    shared.ArlmUI.ArlmUI_customEscapeOpen = true
     player.setProperty("ArlmUI_customEscapeOpen", true)
     populateBtn()
 end
 
 function update(dt)
-    if not player.getProperty("ArlmUI_customEscapeOpen") then pane.dismiss() end
+    if not shared.ArlmUI.ArlmUI_customEscapeOpen then pane.dismiss() end
     ArlmUI.update(dt)
 
     local childAt = widget.getChildAt(self.mousePosition or {0, 0})

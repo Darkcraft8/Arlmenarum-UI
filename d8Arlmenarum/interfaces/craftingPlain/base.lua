@@ -6,7 +6,7 @@ recipeList = {}
 state = "idle"
 function prepareCrafting()
     craftingStationDatabase = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/craftingStationDatabase.json")
-    recipeList = root.assetJson("/d8Arlmenarum/recipeList.config:list")-- root.assetsByExtension("recipe")
+    recipeList = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:list")-- root.assetsByExtension("recipe")
 end
 
 function filterRecipes(recipes, filters, noCategoryFilters) -- filter from a list... need to make one for arrays
@@ -52,8 +52,3 @@ function filterRecipes(recipes, filters, noCategoryFilters) -- filter from a lis
     --sb.logInfo("[arlmUICraftPane|Base|Filter] list : %s", list)
     return list
 end
-
-function update(dt)
-    
-end
-
