@@ -11,7 +11,8 @@ toggler = {
         },
         updateVisibility = {
             timer = 2
-        }
+        },
+        replaced = {}
     },
     propertyPrepare = function()
         if not shared.ArlmUI.playerProperty then 
@@ -51,6 +52,7 @@ toggler = {
         message.setHandler("arlm_UI_updateScript", function(messageName, isLocal, paneName)
             if isLocal then
                 updateScript(devMode)
+                toggler.data.replaced = {}
                 toggler.checkOverride(paneName or scriptConfig["customBoundPane"], true)
             end
         end)
@@ -140,36 +142,13 @@ toggler = {
             return
         end
 
-        if not interface.hudVisible() then
-            --[[
-                if shared.ArlmUI.showHUD then
-                    shared.ArlmUI.showHUD = false
-                    local shouldBeClosed = {}
-                    for paneName, paneBool in pairs(shared.ArlmUI.playerProperty.paneHandler.shouldOpen or {}) do 
-                        shouldBeClosed[paneName] = true
-                    end
-                    shared.ArlmUI.playerProperty.paneHandler.openScriptPane = {}
-                    shared.ArlmUI.playerProperty.paneHandler.shouldOpen = {}
-                    shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane = shouldBeClosed
-
-                    --player.setProperty("Arlmenarum_UI", shared.ArlmUI.playerProperty)
+        if interface.hudVisible() then
+            if not _TeamBarPosition then
+                if not scriptConfig.boundPane["TeamBar"]["isDisplayed"]() then
+                    interface.displayRegisteredPane("TeamBar")
                 end
-            --]]
-        else
-            --[[
-                if not shared.ArlmUI.showHUD then
-                    shared.ArlmUI.showHUD = true
-                    for id, bool in pairs(scriptConfig["openInInit"] or {}) do
-                        if bool then
-                            if not shared.ArlmUI.playerProperty.paneHandler then propertyPrepare() end
-                            if (not shared.ArlmUI.playerProperty.paneHandler.openScriptPane[id]) and bool then
-                                --sb.logInfo("hudVisible openPane %s", id)
-                                ArlmUI.openPane(id)
-                            end
-                        end
-                    end
-                end
-            --]]
+                toggler.show["TeamBar"](true, "TeamBar")
+            end
             
             --[[]]
                 --sb.setLogMap("-1.toggler", "Timer %s", toggler.data.updateVisibility.timer or 0)
@@ -205,7 +184,6 @@ toggler = {
     
     uninit = function()
         --toggler.show["TeamBar"](true)
-        
         shared.ArlmUI.playerProperty.paneHandler.postInitDone = false
     end,
 
@@ -284,6 +262,10 @@ toggler = {
     checkOverride = function(panes, updateRenderSkippingList)
         if not panes then return end
         if type(panes) == "string" then
+            if toggler.data.replaced[panes] then
+                return toggler.data.replaced[panes]
+            end
+
             if updateRenderSkippingList then
                 local displayCallback = toggler.isDisplayed[panes] or toggler.isDisplayed["default"]
                 local toggleCallback = toggler.show[panes] or toggler.show["default"]
@@ -305,15 +287,20 @@ toggler = {
             else 
                 toggler.data.shouldBeHidden[panes] = false
             end
-
+            toggler.data.replaced[panes] = toggler.data.shouldBeHidden[panes]
             return toggler.data.shouldBeHidden[panes]
         elseif type(panes) == "table" then
+            if toggler.data.replaced then
+                return toggler.data.replaced
+            end
+
             local list = {}
             for paneName, updateRenderSkippingListSingular in pairs(panes or {}) do
                 if paneName ~= "EscapeDialog" then -- there is a special hidding behavior for the escape dialog (pause menu)
                     list[paneName] = toggler.checkOverride(paneName, updateRenderSkippingList)
                 end
             end
+            if not toggler.data.replaced then toggler.data.replaced = list end
             return list
         end
     end,
