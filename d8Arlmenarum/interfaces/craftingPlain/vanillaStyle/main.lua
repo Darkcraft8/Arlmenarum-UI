@@ -27,7 +27,7 @@ local coPopulateList
 local paneCfgs = { 
     useSmallIcon = false,
     skipDuration = false,
-    useNearbyStation = true -- Buggy
+    useNearbyStation = false -- Buggy
 }
 local itemConfigStorage = {}
 local itemRecipeList = {}
@@ -141,7 +141,12 @@ local adminMode = false
     end
 --
 function init() -- happen before displayed
-
+    if config.getParameter("useNearbyStation") then paneCfgs.useNearbyStation = true end
+    if paneCfgs.useNearbyStation then
+        pane.setTitle(ArlmUI.localize("<d8Arlmenarum_UI_ProxTitleCraft_ObjectFetching>"), ArlmUI.localize("<d8Arlmenarum_UI_ProxSubtitleCraft_ObjectFetching>"))
+    else
+        pane.setTitle(ArlmUI.localize("<d8Arlmenarum_UI_ProxTitleCraft>"), ArlmUI.localize("<d8Arlmenarum_UI_ProxSubtitleCraft>"))
+    end
     adminMode = player.isAdmin()
     widget.setText("state", stateWidgetText)
     --ArlmUI_playerProperty = player.getProperty("Arlmenarum_UI") or {}
@@ -194,70 +199,6 @@ function displayed() -- happen only when first displayed
 
     if cinematics then pane.setPosition({panePose[1], (panePose[2] + paneSize[2] + 50) * (-1)}) end
     catSimpleInfo = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/catSimpleInfo.json") or {}
-    local function updateList()
-        
-        -- Plain Crafting
-            local plainCraftingCFG = root.assetJson("/interface/windowconfig/crafting.config")
-			if plainCraftingCFG.paneLayout.windowtitle.title ~= "" then
-				craftingStationDatabase.plain.shortdescription = plainCraftingCFG.paneLayout.windowtitle.title
-			end
-			if plainCraftingCFG.paneLayout.windowtitle.description ~= "" then
-				craftingStationDatabase.plain.description = plainCraftingCFG.paneLayout.windowtitle.subtitle
-			end
-			if (plainCraftingCFG.paneLayout.windowtitle.icon ~= "") and (plainCraftingCFG.paneLayout.windowtitle.icon ~= "/assetmissing.png") then
-				craftingStationDatabase.plain.icon = plainCraftingCFG.paneLayout.windowtitle.icon.file
-			end
-			
-            if #plainCraftingCFG.paneLayout.categories.buttons > 0 then
-                --craftingStationDatabase.plain.category = {}
-                for _, catCfg in ipairs(plainCraftingCFG.paneLayout.categories.buttons) do
-                    local simpleInfo = catSimpleInfo[catCfg.data.filter[1]] or {}
-                    local newCategory = {
-                        shortdescription = simpleInfo.shortdescription or catCfg.data.filter[1] or "",
-                        icon = simpleInfo.icon or "/objects/generic/perfectlygenericitem/perfectlygenericitemicon.png",
-                        plain = true,
-                        filter = catCfg.data.filter or {},
-                        requiresBlueprint = true
-                    }
-                    if plainCraftingCFG.requiresBlueprint ~= nil then
-                        newCategory.requiresBlueprint = plainCraftingCFG.requiresBlueprint
-                        craftingStationDatabase.plain.category[1].requiresBlueprint = plainCraftingCFG.requiresBlueprint
-                    end
-                    if catCfg.requiresBlueprint ~= nil then newCategory.requiresBlueprint = catCfg.requiresBlueprint end
-                    table.insert(craftingStationDatabase.plain.category, newCategory)
-					for _, filter in pairs(catCfg.data.filter or {}) do
-						table.insert(craftingStationDatabase.plain.category[1].filter, filter)
-					end
-                end
-            else
-                if plainCraftingCFG.requiresBlueprint ~= nil then
-                    craftingStationDatabase.plain.category[1].requiresBlueprint = plainCraftingCFG.requiresBlueprint
-                end
-            end
-        --
-        -- All Crafting
-            if craftingStationDatabase.all.populateAtRuntime and craftingStationDatabase.all.plain then -- will cause the script to crash if too many recipe group exist, only exist to debug groups and such
-                local recipeList = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:byGroup")
-                for group, recipe in pairs(recipeList or {}) do
-                    local simpleInfo = catSimpleInfo[group] or {}
-                    local newCategory = {
-                        shortdescription = group .. "\n| " .. (simpleInfo.shortdescription or group or ""),
-                        icon = simpleInfo.icon or "/objects/generic/perfectlygenericitem/perfectlygenericitemicon.png",
-                        plain = true,
-                        filter = {group},
-                        requiresBlueprint = false
-                    }
-                        
-                    table.insert(craftingStationDatabase.all.category, newCategory)
-                    table.sort(craftingStationDatabase.all.category,function(a, b)
-                        return a.filter[1] < b.filter[1]
-                    end)
-                    table.insert(craftingStationDatabase.all.filter, group)
-                end
-            end
-        --
-        
-    end
     prepareCrafting()
     updateList()
     --ArlmUI_playerProperty.
@@ -272,16 +213,81 @@ function displayed() -- happen only when first displayed
     if adminMode then widget.setText("tbSpinCount", "x" .. 1) end
     populateSource()
 end
+
+function updateList()
+        
+    -- Plain Crafting
+        local plainCraftingCFG = root.assetJson("/interface/windowconfig/crafting.config")
+		if plainCraftingCFG.paneLayout.windowtitle.title ~= "" then
+			craftingStationDatabase.plain.shortdescription = plainCraftingCFG.paneLayout.windowtitle.title
+		end
+		if plainCraftingCFG.paneLayout.windowtitle.description ~= "" then
+			craftingStationDatabase.plain.description = plainCraftingCFG.paneLayout.windowtitle.subtitle
+		end
+		if (plainCraftingCFG.paneLayout.windowtitle.icon ~= "") and (plainCraftingCFG.paneLayout.windowtitle.icon ~= "/assetmissing.png") then
+			craftingStationDatabase.plain.icon = plainCraftingCFG.paneLayout.windowtitle.icon.file
+		end
+		
+        if #plainCraftingCFG.paneLayout.categories.buttons > 0 then
+            --craftingStationDatabase.plain.category = {}
+            for _, catCfg in ipairs(plainCraftingCFG.paneLayout.categories.buttons) do
+                local simpleInfo = catSimpleInfo[catCfg.data.filter[1]] or {}
+                local newCategory = {
+                    shortdescription = simpleInfo.shortdescription or catCfg.data.filter[1] or "",
+                    icon = simpleInfo.icon or "/objects/generic/perfectlygenericitem/perfectlygenericitemicon.png",
+                    plain = true,
+                    filter = catCfg.data.filter or {},
+                    requiresBlueprint = true
+                }
+                if plainCraftingCFG.requiresBlueprint ~= nil then
+                    newCategory.requiresBlueprint = plainCraftingCFG.requiresBlueprint
+                    craftingStationDatabase.plain.category[1].requiresBlueprint = plainCraftingCFG.requiresBlueprint
+                end
+                if catCfg.requiresBlueprint ~= nil then newCategory.requiresBlueprint = catCfg.requiresBlueprint end                    table.insert(craftingStationDatabase.plain.category, newCategory)
+				for _, filter in pairs(catCfg.data.filter or {}) do
+					table.insert(craftingStationDatabase.plain.category[1].filter, filter)
+				end
+            end
+        else
+            if plainCraftingCFG.requiresBlueprint ~= nil then
+                craftingStationDatabase.plain.category[1].requiresBlueprint = plainCraftingCFG.requiresBlueprint
+            end
+        end
+    --
+    -- All Crafting
+        if craftingStationDatabase.all.populateAtRuntime and craftingStationDatabase.all.plain then -- will cause the script to crash if too many recipe group exist, only exist to debug groups and such
+            local recipeList = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:byGroup")
+            for group, recipe in pairs(recipeList or {}) do
+                local simpleInfo = catSimpleInfo[group] or {}
+                local newCategory = {
+                    shortdescription = group .. "\n| " .. (simpleInfo.shortdescription or group or ""),
+                    icon = simpleInfo.icon or "/objects/generic/perfectlygenericitem/perfectlygenericitemicon.png",
+                    plain = true,
+                    filter = {group},
+                    requiresBlueprint = false
+                }
+                        
+                table.insert(craftingStationDatabase.all.category, newCategory)
+                table.sort(craftingStationDatabase.all.category,function(a, b)
+                    return a.filter[1] < b.filter[1]
+                end)
+                table.insert(craftingStationDatabase.all.filter, group)
+            end
+        end
+    --
+end
+
 --[[
-local shared.ArlmUI.playerProperty.timer = 0
-function ArlmUI_checkPlayerProperty(dt)
-    if shared.ArlmUI.playerProperty.timer > 0 then
-        shared.ArlmUI.playerProperty.timer = shared.ArlmUI.playerProperty.timer - dt
-    else
-        --shared.ArlmUI.playerProperty = player.getProperty("Arlmenarum_UI") or {}
-        shared.ArlmUI.playerProperty.timer = 0.1
+    local shared.ArlmUI.playerProperty.timer = 0
+    function ArlmUI_checkPlayerProperty(dt)
+        if shared.ArlmUI.playerProperty.timer > 0 then
+            shared.ArlmUI.playerProperty.timer = shared.ArlmUI.playerProperty.timer - dt
+        else
+            --shared.ArlmUI.playerProperty = player.getProperty("Arlmenarum_UI") or {}
+            shared.ArlmUI.playerProperty.timer = 0.1
+        end
     end
-end]]
+]]
 
 function update(dt)
     -- postInit handling
@@ -294,8 +300,10 @@ function update(dt)
     D8Tooltip:update(dt)
     if not shared.ArlmUI.playerProperty.paneHandler then return end
     local shouldBeOpen = shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName]
+    local openScriptPane = shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName]
     local dismissRequested = shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName]
-    if dismissRequested then pane.dismiss() end
+    
+    if dismissRequested or (not (shouldBeOpen and openScriptPane)) then pane.dismiss() end
     --sb.setLogMap("boundPaneName", "%s, shouldBeOpen %s", paneName, shouldBeOpen)
     if doExit ~= (not shouldBeOpen) then
         if not shouldBeOpen then
@@ -388,6 +396,7 @@ function update(dt)
             local hiddenOffset = 0
             if (not adminMode) or ( (curSearch ~= prevSearch) or (adminMode ~= admin)) then
                 if (adminMode ~= admin) then
+                    populateSource()
                     populateList(nil, effList)
                 end
 
@@ -599,56 +608,93 @@ function uninit()
     D8Tooltip:uninit()
     pane.dismiss()
 end
-
+local lastSourceSelected
 function populateSource()
+    if widget.getListSelected(sourceListPath) then
+        lastSourceSelected = widget.getData(sourceListPath.."."..widget.getListSelected(sourceListPath))
+    end
     local firstAdded = nil
     local sourceList = {}
+    local requirement = function(cfg)
+        if not cfg then return false end
+        if player.isAdmin() then return true end
+        if cfg.species then
+            if type(cfg.species) == "string" then
+                if world.entitySpecies(player.id()) ~= cfg.species then return false end
+            else
+                local add = true
+                for _, species in pairs(cfg.species) do 
+                    if world.entitySpecies(player.id()) ~= species then add = false break end
+                end
+                if not add then return false end
+            end
+        end
+        if cfg.blueprint then
+            for _, b in pairs(cfg.blueprint) do 
+                if not player.blueprintKnown(b) then return false end
+            end
+        end
+        if cfg.collections then
+            for _, b in pairs(cfg.collections) do 
+                if not (player.collectables(c.name) or {})[c.item] then return false end
+            end
+        end
+        if cfg.questActive then
+            for _, q in pairs(cfg.questActive) do 
+                if not player.hasQuest(q) then return false end
+            end
+        end
+        if cfg.questCompleted then
+            for _, q in pairs(cfg.questCompleted) do 
+                if not player.hasCompletedQuest(q) then return false end
+            end
+        end
+        return true
+    end
     for catName, catCfg in pairs(sourceList or {}) do
-        if catCfg.plain then plainCraft[catName] = catCfg end
+        if catCfg.plain then 
+            local add = true
+            if catCfg.require then
+                -- Unlock
+                    add = requirement(catCfg.require)
+                --
+            end
+            if add then plainCraft[catName] = catCfg end
+        end
     end
         
     for id, cfg in pairs(craftingStationDatabase or {}) do 
         if cfg.plain then
-            cfg.catName = id
-            table.insert(sourceList, cfg)
+            local add = true
+            if cfg.require then
+                -- Unlock
+                    add = requirement(cfg.require)
+                --
+            end
+            if add then 
+                cfg.catName = id
+                table.insert(sourceList, cfg)
+            end
         end
     end
     table.sort(sourceList, function(a, b)
         return (a.priority or 0) > (b.priority or 0)
     end)
-    widget.clearListItems(sourceListPath)
-    for _, catCfg in pairs(sourceList or {}) do 
-        local catName = catCfg.catName
-        local id = addSource(catName, catCfg, true)
-        --[[
-        local id = widget.addListItem(sourceListPath)
-        local path = sourceListPath .. "." .. id
-        widget.setImage(path .. ".icon", catCfg.icon or "/assetmissing.png")
-        catCfg.tooltipText = (catCfg.shortdescription or "")
-        if catCfg.description ~= nil and catCfg.description ~= "" then 
-            catCfg.tooltipText = catCfg.tooltipText .. "\n" .. (catCfg.description or "")
+    widget.clearListItems(sourceListPath) -- catCfg.items
+    for _, _cfg in pairs(sourceList or {}) do 
+        local catName = _cfg.catName
+        local id = addSource(catName, _cfg, true)
+        if lastSourceSelected then
+            if lastSourceSelected.catName == catName then
+                firstAdded = id
+            end
         end
-        widget.setData(path, catCfg)
-        ]]
         if not firstAdded then firstAdded = id end
     end
 
     for catName, catCfg in pairs(objectSource or {}) do
         --addSource(catName, catCfg)
-        --[[
-            local id = widget.addListItem(sourceListPath)
-            local path = sourceListPath .. "." .. id
-            widget.setImage(path .. ".icon", catCfg.icon or "/assetmissing.png")
-            catCfg.tooltipText = (catCfg.shortdescription or "")
-            if catCfg.description ~= nil and catCfg.description ~= "" then 
-                catCfg.tooltipText = catCfg.tooltipText .. "\n" .. (catCfg.description or "")
-            end
-            widget.setData(path, catCfg)
-            if not firstAdded then firstAdded = id end
-            objectSourceWidget[catName] = {path = path, entityId = catCfg.entityId}
-        ]]
     end
-
     if firstAdded then
         widget.setListSelected(sourceListPath, firstAdded)
     end
@@ -671,7 +717,7 @@ function addSource(catName, catCfg, isPlain)
         local path = objectParam.objectName .. objectParam.shortdescription .. objectParam.description .. (objectParam.owner or "")
         table.insert(objectSourceWidget, {path = path, entityId = catCfg.entityId, index = #objectSourceWidget + 1, widgetId = id} )
     else 
-        table.insert(objectSourceWidget, {path = path, entityId = player.uniqueId(), catName = catName, index = #objectSourceWidget + 1, widgetId = id} )
+        table.insert(objectSourceWidget, {path = path, entityId = player.uniqueId(), catName = catName, index = #objectSourceWidget + 1, widgetId = id, items = catCfg.items} )
     end
     return id
 end
@@ -702,7 +748,9 @@ end
             objectQueryTimer = 1.5
             local interactRadius = (playerConfig.interactRadius or 5) + 1
             local objectQuery = {}--objectsInInteractionRange(world.entityPosition(player.id()), interactRadius)--
-            objectQuery = world.objectQuery(world.entityPosition(player.id()), interactRadius)
+			local curPos = world.entityPosition(player.id())
+			if (not curPos) then return end
+            objectQuery = world.objectQuery(curPos, interactRadius)
             local returnFilter = function(path, objectId)
                 if not objectAnalisesStorage[path] then
                     objectAnalisesStorage[path] = (world.getObjectParameter(objectId, "interactData") or {}).filter
@@ -1044,7 +1092,7 @@ end
         
         if data.recipes then
             if data.addRecipes then 
-                for _, recipe in ipairs(data.recipes) do
+                for _, recipe in ipairs(data.recipes or {}) do
                     table.insert(categoryRecipes, recipe)
                 end
             else
@@ -1055,7 +1103,7 @@ end
 
         local first = nil
         stateWidgetText = "Sources : Populating"
-        for _, catCfg in ipairs(data.category) do
+        for _, catCfg in ipairs(data.category or {}) do
             local id = widget.addListItem(catListPath)
             local path = catListPath .. "." .. id
             local tooltip = catCfg.shortdescription
@@ -1071,7 +1119,7 @@ end
             catCfg.plain = data.plain
             catCfg.catName = data.catName
             catCfg.parentId = data.parentId
-            catCfg._recipe = prepareList(categoryRecipes, catCfg.filter or catCfg.group, catCfg.noCategoryFilters)
+            catCfg._recipe = catCfg._recipe or prepareList(categoryRecipes, catCfg.filter or catCfg.group, catCfg.noCategoryFilters, data.items or catCfg.items)
             catCfg.admin = data.admin
                 
             widget.setData(path, catCfg)
@@ -1119,8 +1167,8 @@ end
         return tonumber(tbSpinCount)
     end
     -- need to modifie this function, filterRecipes is now a coroutine
-    function prepareList(recipes, filters, noCategoryFilters)
-        local list = filterRecipes(recipes, filters, noCategoryFilters)
+    function prepareList(recipes, filters, noCategoryFilters, items)
+        local list = filterRecipes(recipes, filters, noCategoryFilters, items)
         -- if im not wrong the game does an "any" search when it come to filters meaning that only one filter need to be correct for the recipes to appear
         --sb.logInfo("list %s", #list)
         if not list then
@@ -1162,7 +1210,6 @@ end
             end
             widget.setVisible(_listPath, false)
             hiddenOffset = vec2.add(listCfg.schema.spacing, listCfg.schema.memberSize)
-            
             for _, recipe in ipairs(recipeList) do
                 stateWidgetText = "Recipes : Populating"
                 time = time + script.updateDt()

@@ -13,8 +13,18 @@ local function prepareBoundPanes()
 end
 function ArlmUI.init()
     prepareBoundPanes()
-    shared.ArlmUI.playerProperty = player.getProperty("Arlmenarum_UI")
-    shared.ArlmUI.playerProperty.timer = 0
+    if not shared.ArlmUI.playerProperty then shared.ArlmUI.playerProperty = player.getProperty("Arlmenarum_UI") or {
+            paneHandler = {
+                postInitDone = false,
+                openScriptPane = {},
+                shouldOpen = {},
+                dismissScriptPane = {}
+            },
+            timer = 0
+        } 
+    else
+        shared.ArlmUI.playerProperty.timer = 0
+    end
 end
 
 function ArlmUI.update(dt)
@@ -163,6 +173,7 @@ function ArlmUI.togglePane(paneName, defaultValue, addToggler)
                     paneCfg.boundPaneName = paneName
                     local togglerPath = "/d8Arlmenarum/interfaces/toggle.lua"
                     local add = true
+                    if not paneCfg.scripts then paneCfg.scripts = {} end
                     for _, scriptPath in ipairs(paneCfg.scripts) do 
                         if togglerPath == scriptPath then
                             add = false

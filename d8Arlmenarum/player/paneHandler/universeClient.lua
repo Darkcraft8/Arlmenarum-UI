@@ -7,7 +7,8 @@ local default = {
             dismissScriptPane = {}
         },
         timer = 0
-    }
+    },
+    recipe = {}
 }
 shared = shared or {}
 shared.ArlmUI = shared.ArlmUI or default
@@ -16,6 +17,10 @@ function init() -- on server entering
     --sb.logInfo("universe client init") sb.logInfo("shared.ArlmUI %s", sb.printJson(shared.ArlmUI, 1))
     shared = shared or {}
     shared.ArlmUI = shared.ArlmUI or default
+    if root then shared.ArlmUI.recipe = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config") else
+        sb.logWarn("root funcTable inavailable inside universeClient Script!!!")
+    end
+    
     sb.logInfo("ArlmUI Session Initialised")
 end
 

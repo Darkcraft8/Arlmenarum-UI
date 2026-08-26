@@ -48,14 +48,10 @@
 				widget.setVisible("btnUpgrade", false)
 			end
 			tbSpinCountExit()
-			if prepareCrafting then -- alrmUI Stuff
-				prepareRecipes(config.getParameter("recipes", nil), config.getParameter("filter", {}), config.getParameter("noCategoryFilters", false))
-			else
-
-			end
+			
 			local data = widget.getSelectedData("categories") or {}
 			filters = data.filter or {}
-			itemList()
+			
 		end,
 
 		update = function(dt)
@@ -74,6 +70,7 @@
 
 					if progress.count > 1 then 
 						progress.count = progress.count - 1
+						progress.percent = 0
 						spinCount.down()
 					else
 						progress = {}
@@ -195,10 +192,13 @@
 	end
 
 	btnCraft = function(widgetName, data)
+		local max = tbSpinCountUpdate()
+		local count = getSpinCount()
+		if (count > max) or (max <= 0) then return end
 		local data = recipeCfg[data.id] or {}
 		progress = {
 			percent = 0,
-			count = getSpinCount(),
+			count = count,
 			duration = math.max(data.duration or 0.5, 0.025),
 			input = data.input or {},
 			currencyInput = data.currencyInput or {},
@@ -304,6 +304,7 @@
 
 -- Event
 	init = function()
+		state = "init"
 		gui = config.getParameter("gui")
 		D8Tooltip:init()
 		craftingPane.init()
@@ -315,26 +316,8 @@
 	end
 	
 	update = function(dt)
-		craftingPane.update(dt)
-		if coRecipePrepare then
-			local s, r
-			if (coroutine.status(coRecipePrepare) ~= "dead") then
-				s, r = coroutine.resume(coRecipePrepare)
-				if type(r) == "boolean" then
-					if type(s) == "string" then sb.logInfo("status : %s", s) end
-				else
-					recipes = r
-					populateList()
-				end
-			end
-		end
-		if curRecipe then
-			local text = gui.btnCraft.caption
-			if curRecipe.output.count > 1 then
-				local count = getSpinCount()
-				widget.setText("btnCraft", text .. string.format(" x%s", curRecipe.output.count * count))
-			end
-		end
+		sb.setLogMap("Lua Crafting Pane | State", "%s", state)
+		if states[state] then states[state](dt) else state = "init" end
 	end
 	
 	dismissed = function()
@@ -346,6 +329,56 @@
 	end
 
 -- Custom
+	states = {}
+	states.init = function(dt)
+		if prepareCrafting then -- alrmUI Crafrting Func
+			prepareRecipes(config.getParameter("recipes", nil), config.getParameter("filter", {}), config.getParameter("noCategoryFilters", false))
+		else
+			--Todo
+		end 
+	end
+	states.prepareRecipes = function(dt)
+		local s, r
+		if (coroutine.status(coRecipePrepare) ~= "dead") then
+			s, r = coroutine.resume(coRecipePrepare)
+			if type(r) == "boolean" then
+				if type(s) == "string" then sb.logInfo("status : %s", s) end
+			else
+				recipes = r
+				widget.setText("prepareRecipes_lbl", config.getParameter("populatingListLbl", "POPULATING LIST PLS WAIT"))
+				populateList()
+			end
+		end
+	end
+	states.populateList = function(dt)
+		local s, r
+		if coRecipeSort then
+			if (coroutine.status(coRecipeSort) ~= "dead") then
+				s, r = coroutine.resume(coRecipeSort)
+				return
+			end
+		end
+		if (coroutine.status(populateListCo) ~= "dead") then
+			s, r = coroutine.resume(populateListCo)
+			if type(r) == "boolean" then
+				if type(s) == "string" then sb.logInfo("status : %s", s) end
+			end
+		else
+			state = "ready"
+			pane.removeWidget("prepareRecipes_lbl")
+			itemList()
+		end
+	end
+	states.ready = function(dt)
+		craftingPane.update(dt)
+		if curRecipe then
+			local text = gui.btnCraft.caption
+			if curRecipe.output.count > 1 then
+				local count = getSpinCount()
+				widget.setText("btnCraft", text .. string.format(" x%s", curRecipe.output.count * count))
+			end
+		end
+	end
 	recipeCfg = {}
 	consumeItems = function(input, currencyInput, matchInputParameters)
 		for i, item in pairs(input or {}) do 
@@ -359,94 +392,128 @@
 	prepareRecipes = function(recipes, filters, noCategoryFilters)
 		prepareCrafting()
 		coRecipePrepare = coroutine.create(filterRecipes)
-		table.sort(recipeList, function(a, b)
-			local _aJson = a
-			local _bJson = b
-			if type(_aJson) == "string" then _aJson = root.assetJson(_aJson) end
-			if type(_bJson) == "string" then _bJson = root.assetJson(_bJson) end
-
-			local _a = arlm_recipeFunc.configParameter(_aJson.output, "shortdescription")
-			local _b = arlm_recipeFunc.configParameter(_bJson.output, "shortdescription")
-
-			local pattern = "%b^;"
-			while string.find(_a, pattern) do 
-				_a = string.gsub(_a, pattern, "")
+		local lblWidget = {
+            type = "label",
+            position = {100, 10},
+            hAnchor = "mid",
+            vAnchor = "mid",
+			value = config.getParameter("preparingRecipeLbl", "PREPARING RECIPES PLS WAIT"),
+            zlevel = 1
+        }
+		local pos = widget.getPosition("scrollArea")
+		local size = vec2.mul(widget.getSize("scrollArea"), 0.5)
+		lblWidget.position = vec2.add(pos, size)
+        pane.addWidget(lblWidget, "prepareRecipes_lbl")
+		-- checking for itemName in recipes table
+		local itemRecipes = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:byItem")
+		local outRecipes = {}
+		for i, n in pairs(recipes or recipeList or {}) do 
+			if type(n) == "string" then
+				if string.find(n, "/") then
+					table.insert(outRecipes, n)
+				else
+					for _, p in pairs(itemRecipes[n] or {}) do 
+						table.insert(outRecipes, p)
+					end
+				end
+			else
+				table.insert(outRecipes, n)
 			end
-			while string.find(_b, pattern) do 
-				_b = string.gsub(_b, pattern, "")
-			end
-
-			return _a < _b
-		end)
-		local r, e = coroutine.resume(coRecipePrepare, recipes or recipeList or {}, filters or {}, noCategoryFilters or false)
-		--sb.logInfo("recipes : %s, filters : %s, noCategoryFilters : %s", recipes, filters, noCategoryFilters)
-		if type(r) == "table" then recipes = r end
-		populateList()
+		end
+		--
+		local r, e = coroutine.resume(coRecipePrepare, outRecipes, filters or {}, noCategoryFilters or false)
+		--sb.logInfo("recipes : %s, filters : %s, noCategoryFilters : %s", outRecipes, filters, noCategoryFilters)
+		if type(r) == "table" then recipes = r populateList() end
+		state = "prepareRecipes"
 	end
 
 	recipeUpTimer = 0
 	updateRecipeList = function(dt, force)
-		if (recipeUpTimer > 0) and (not force) then recipeUpTimer = recipeUpTimer - dt return else recipeUpTimer = 0.25 end
-		local canCraft = arlm_recipeFunc.canCraftRecipes(recipeCfg or {}, true, player.isAdmin()) or {}
-		if not (canCraft and widgetList) then return end
-		for i, b in pairs(recipeCfg or {}) do
-			widget.setVisible(b.path..".notcraftableoverlay", (canCraft[i] == 0) or false)
-			widget.setVisible(b.path..".newIcon", false)
-		end
-			
-		local hiddenList = {}
-		for i, b in pairs(recipeCfg or {}) do
-			-- has material
-			--sb.logInfo("%s", b.path)
-			local hasMaterial = true
-			if filterHaveMaterials then 
-				hasMaterial = (canCraft[i] >= 1) or false
-				if (recipes[i].input == {}) and (recipes[i].currencyInput == {}) then hasMaterial = true end
-			end
-			-- know recipe
-			local knowRecipe = true
-			knowRecipe = player.blueprintKnown(b.output)
-			if (not requiresBlueprint) or player.isAdmin() then knowRecipe = true end
-			
-			-- any filter in group is present
-			local inCategories = true
-			if (#filters > 0) or noCategories then
-				local hide = true
-				for _, group in pairs(b.groups or {"_meta_nullA"}) do
-					for _, group2 in pairs(filters or {"_meta_nullB"}) do
-						if group == group2 then 
-							hide = false
-							break
+		if (recipeUpTimer > 0) and (not force) then recipeUpTimer = recipeUpTimer - dt return end
+
+		if not updRecipeListCo then
+			updRecipeListCo = coroutine.create(function()
+				local canCraft = arlm_recipeFunc.canCraftRecipes(recipeCfg or {}, true, player.isAdmin()) or {}
+				if not (canCraft and widgetList) then return end
+				local maxProcess = 20
+				local processPerTick = 0
+				for i, b in pairs(recipeCfg or {}) do
+					widget.setVisible(b.path..".notcraftableoverlay", (canCraft[i] == 0) or false)
+					widget.setVisible(b.path..".newIcon", false)
+					processPerTick = processPerTick + 1
+					if processPerTick > maxProcess then
+						coroutine.yield()
+						processPerTick = 0
+					end
+				end
+				processPerTick = 0
+				local hiddenList = {}
+				for i, b in pairs(recipeCfg or {}) do
+					-- has material
+					--sb.logInfo("%s", b.path)
+					local hasMaterial = true
+					if filterHaveMaterials then 
+						hasMaterial = (canCraft[i] >= 1) or false
+						if (b.input == {}) and (b.currencyInput == {}) then hasMaterial = true end
+					end
+					-- know recipe
+					local knowRecipe = true
+					knowRecipe = player.blueprintKnown(b.output)
+					if (not requiresBlueprint) or player.isAdmin() then knowRecipe = true end
+					
+					-- any filter in group is present
+					local inCategories = true
+					if (#filters > 0) or noCategories then
+						local hide = true
+						for _, group in pairs(b.groups or {"_meta_nullA"}) do
+							for _, group2 in pairs(filters or {"_meta_nullB"}) do
+								if group == group2 then 
+									hide = false
+									break
+								end
+							end
+							if not hide then break end
+						end
+						if hide then
+							inCategories = false
 						end
 					end
-					if not hide then break end
-				end
-				if hide then
-					inCategories = false
-				end
-			end
 
-			local hasRarity = true
-			if searchedRarity then 
-				local hide = true
-				for _, rarity in pairs(searchedRarity or {}) do
-					if string.lower(rarity) == string.lower(b.rarity) then 
-						hide = false
-						break
+					local hasRarity = true
+					if searchedRarity then 
+						local hide = true
+						for _, rarity in pairs(searchedRarity or {}) do
+							if string.lower(rarity) == string.lower(b.rarity) then 
+								hide = false
+								break
+							end
+						end
+						if hide then
+							hasRarity = false
+						end
+					end
+					local nameFound = true
+					if searchedName then
+						nameFound = (string.find(string.lower(b.identifier), string.lower(searchedName)) or string.find(string.lower(b.shortdescription), string.lower(searchedName)))
+					end
+					hiddenList[b.path] = not (hasMaterial and knowRecipe and inCategories and hasRarity and nameFound)
+					
+					processPerTick = processPerTick + 1
+					if processPerTick > maxProcess then
+						coroutine.yield()
+						processPerTick = 0
 					end
 				end
-				if hide then
-					hasRarity = false
-				end
+				layout:resize(itemListPath, hiddenList, widgetList, true)
+				widget.setVisible(itemListPath, true)
+				updRecipeListCo = nil
+				recipeUpTimer = 0.5
+			end)
+		else
+			if coroutine.status(updRecipeListCo) ~= "dead" then
+				local r, m = coroutine.resume(updRecipeListCo)
 			end
-			local nameFound = true
-			if searchedName then
-				nameFound = (string.find(string.lower(b.identifier), string.lower(searchedName)) or string.find(string.lower(b.shortdescription), string.lower(searchedName)))
-			end
-			hiddenList[b.path] = not (hasMaterial and knowRecipe and inCategories and hasRarity and nameFound)
-	   	end
-	   	layout:resize(itemListPath, hiddenList, widgetList, true)
-		widget.setVisible(itemListPath, true)
+		end
 	end
 	rarityPriority = { -- it the order of addition to the table
 		common = 0,
@@ -537,51 +604,57 @@
 		return result
 	end
 	populateList = function()
-		widget.clearListItems(itemListPath)
-		widgetList = {}
-		recipeCfg = {}
-		widget.setVisible(itemListPath, false)
-		recipes = recipeSort(recipes)
-		for i, recipe in pairs(recipes or {}) do 
-			local id = widget.addListItem(itemListPath)
-			local path = itemListPath .. "." .. id
-			local input, currencyInput = arlm_recipeFunc.inputDescriptor(recipe.input, recipe.currencyInputs)
+		populateListCo = coroutine.create(function()
+			widget.clearListItems(itemListPath)
+			widgetList = {}
+			recipeCfg = {}
+			widget.setVisible(itemListPath, false)
+			recipes = recipeSort(recipes) -- disabled to see if it cause lag
+			for i, recipe in pairs(recipes or {}) do 
+				local id = widget.addListItem(itemListPath)
+				local path = itemListPath .. "." .. id
+				local input, currencyInput = arlm_recipeFunc.inputDescriptor(recipe.input, recipe.currencyInputs)
 
-			local shortdesc = arlm_recipeFunc.configParameter(recipe.output, "shortdescription")
-			if recipe.output.count > 1 then
-				shortdesc = shortdesc .. string.format(" (x%s)", recipe.output.count)
+				local shortdesc = arlm_recipeFunc.configParameter(recipe.output, "shortdescription")
+				if recipe.output.count > 1 then
+					shortdesc = shortdesc .. string.format(" (x%s)", recipe.output.count)
+				end
+				widget.setText(path..".itemName", shortdesc)
+
+				local price = currencyInput.money or 0
+				if price > 0 then
+					widget.setText(path..".priceLabel", price)
+				else
+					widget.setVisible(path..".priceLabel", false)
+					widget.setVisible(path..".moneyIcon", false)
+				end
+
+				widget.setItemSlotItem(path..".itemIcon", recipe.output)
+				local item = root.itemConfig(recipe.output)
+				recipeCfg[id] = {
+					index = i,
+					path = path,
+
+					input = input, 
+					currencyInput = currencyInput,
+					output = recipe.output,
+					matchInputParameters = recipe.matchInputParameters,
+					duration = recipe.duration,
+					groups = recipe.groups,
+
+					rarity = arlm_recipeFunc.configParameter(recipe.output, "rarity"),
+					shortdescription = arlm_recipeFunc.configParameter(recipe.output, "shortdescription"),
+					identifier = arlm_recipeFunc.itemName(recipe.output)
+				}
+				widget.setData(path, {index = id})
+				table.insert(widgetList, path)
+				if (i / 200) >= 1 then
+					coroutine.yield()
+				end
 			end
-			widget.setText(path..".itemName", shortdesc)
-
-			local price = currencyInput.money or 0
-			if price > 0 then
-				widget.setText(path..".priceLabel", price)
-			else
-				widget.setVisible(path..".priceLabel", false)
-				widget.setVisible(path..".moneyIcon", false)
-			end
-
-			widget.setItemSlotItem(path..".itemIcon", recipe.output)
-			local item = root.itemConfig(recipe.output)
-			recipeCfg[id] = {
-				index = i,
-				path = path,
-
-				input = input, 
-				currencyInput = currencyInput,
-				output = recipe.output,
-				matchInputParameters = recipe.matchInputParameters,
-				duration = recipe.duration,
-				groups = recipe.groups,
-
-				rarity = arlm_recipeFunc.configParameter(recipe.output, "rarity"),
-				shortdescription = arlm_recipeFunc.configParameter(recipe.output, "shortdescription"),
-				identifier = arlm_recipeFunc.itemName(recipe.output)
-			}
-			widget.setData(path, {index = id})
-			table.insert(widgetList, path)
-		end
-		layout:reset(itemListPath)
+			layout:reset(itemListPath)
+		end)
+		state = "populateList"
 	end
 	-- tooltip
 		local removes = {

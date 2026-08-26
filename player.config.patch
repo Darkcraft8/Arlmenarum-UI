@@ -1,10 +1,5 @@
 [
   [
-    // Old
-    //{ "op" : "add",
-    //  "path" : "/genericScriptContexts/Arlmenarum_UI",
-    //  "value" : "/d8Arlmenarum/player/paneHandlers.lua" },
-    // New
     { "op" : "add",
       "path" : "/genericScriptContexts/Arlmenarum_UI",
       "value" : "/d8Arlmenarum/player/paneHandler/main.lua" },

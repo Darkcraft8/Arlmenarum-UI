@@ -27,5 +27,20 @@
         "icon" : "/interface/crafting/craftingicon.png",
         "filter" : [],
         "category" : []
+    },
+
+    "randomObjectTemplate" : {
+        "shortdescription" : " ReplaceMe",
+        "description" : " ReplaceMe",
+        "icon" : "/interface/crafting/craftingicon.png",
+        "filter" : ["all"],
+        "category" : [
+            {
+                "shortdescription" : "All",
+                "icon" : "/items/active/weapons/fist/fisticon.png",
+                "filter" : ["all"],
+                "requiresBlueprint" : false
+            }
+        ]
     }
 }

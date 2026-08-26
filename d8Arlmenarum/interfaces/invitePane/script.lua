@@ -10,7 +10,7 @@ function init()
     for a, _ in pairs(timer) do 
         timer[a] = 0
     end
-    worldPlayers = world.players()
+    timedFunction.worldPlayers()
 end
 
 function update(dt)
@@ -87,7 +87,7 @@ timedFunction = {
                 table.insert(worldPlayers, id)
             end
         end
-        worldPlayers = _worldPlayers
+        --worldPlayers = _worldPlayers
         local intCfg = root.assetJson("/interface.config")
         local teamText = config.getParameter("characterPlate", {})["team"]
         for i = 1, 4 do

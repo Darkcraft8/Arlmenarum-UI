@@ -96,10 +96,10 @@ function arlm_ui_toggler.update(dt)
     local _shouldBeOpen = shouldBeOpen()
     if waitTime > 0 then waitTime = waitTime - dt return end
     if arlmUI_Installed then
-        if not _shouldBeOpen then pane.dismiss() end
         if hasLogMapQueuer() then 
             logMap.func:queue(0.2, "ArlmUI | Toggler " .. boundPaneName, "shouldBeOpen %s", _shouldBeOpen) 
         end
+        if not _shouldBeOpen then pane.dismiss() end
         -- postInit handling
             if not (shared.ArlmUI.playerProperty.paneHandler or {paneHandler = {}}).postInitDone then 
                 --world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", boundPaneName)

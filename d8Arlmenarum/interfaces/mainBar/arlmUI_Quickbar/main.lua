@@ -138,6 +138,7 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
 
     function displayed()
         shared.ArlmUI.playerProperty.paneHandler.openScriptPane[boundPaneName] = true
+        shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName] = true
         shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[boundPaneName] = false
     end
 
@@ -251,7 +252,8 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
     end
 
     function uninit()
-        sb.logInfo("%s uninit", boundPaneName)
+        pane.dismiss()
+        --sb.logInfo("%s uninit", boundPaneName)
     end
 
     function dismissed()
@@ -259,7 +261,7 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
         --sb.logInfo("boundPaneName %s, shouldOpen %s, openScriptPane %s, dismissScriptPane %s", boundPaneName, shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName], shared.ArlmUI.playerProperty.paneHandler.openScriptPane[boundPaneName], shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[boundPaneName])
 
         ArlmUI.setClosed(boundPaneName)
-        --ArlmUI.checkPlayerProperty()
+        ArlmUI.checkPlayerProperty()
         shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName] = false
         --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
         if config.getParameter("hideBoundPane") then

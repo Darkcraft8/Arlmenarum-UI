@@ -6,6 +6,7 @@ local cfg = nil
 function init()
     default = "/interface/windowconfig/crafting.config"
     --default = "/interface/windowconfig/craftingterraforge.config"
+    paneLayoutOverride = config.getParameter("paneLayoutOverride", {})
     paneConfig = config.getParameter("config", default)
     cfg = prepare(paneConfig)
 end
@@ -17,9 +18,10 @@ end
 
 function prepare(_cfg) -- change
     if type(_cfg) == "string" then _cfg = root.assetJson(_cfg) end
+    _cfg.paneLayout = util.mergeTable(_cfg.paneLayout, paneLayoutOverride)
     local cfg = copy(_cfg) or {}
     cfg.gui = copy(_cfg.paneLayout)
-    cfg.gui.windowtitle.title = cfg.gui.windowtitle.title .."   ^grey;(Lua Version by Darkcraft8 | WIP)^reset;" -- debug to quickly see if it the faker, will be disabled when ready
+    cfg.gui.windowtitle.title = cfg.gui.windowtitle.title .." ^gray;[Lua Conversion by Darkcraft8 | WIP, Here be dragons!]^reset;" -- debug to quickly see if it the faker, will be disabled when ready
     cfg.paneLayout = nil
 	if paneConfig == "/interface/windowconfig/crafting.config" then
 		cfg.filter = {"plain"}
@@ -61,17 +63,19 @@ function prepare(_cfg) -- change
     }
 
     cfg.boundPaneName = config.getParameter("boundPaneName")
+    cfg.preparingRecipeLbl = cfg.preparingRecipeLbl or config.getParameter("preparingRecipeLbl")
+    cfg.populatingListLbl = cfg.populatingListLbl or config.getParameter("populatingListLbl")
     if cfg.boundPaneName then
         cfg.paneLayer = "hud"
         cfg.dismissable = false
         table.insert(cfg.scripts, "/d8Arlmenarum/interfaces/toggle.lua")
     end
-
     if _cfg.scripts then
         for _, scriptPath in pairs(_cfg.scripts) do 
             table.insert(cfg.scripts, scriptPath)
         end
     end
-
+    --cfg.noCategoryFilters = true
+    --cfg.recipes = cfg.recipes or {"woodenbed", "woodtable", "woodenchair", "woodsupport", "woodendoor", "woodengate", "woodenverticaldoor", "woodencrate1", "woodencrate2"}
     return cfg
 end

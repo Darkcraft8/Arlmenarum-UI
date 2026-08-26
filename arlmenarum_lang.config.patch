@@ -21,6 +21,28 @@
     [
         { 
             "op" : "add",
+            "path" : "/d8Arlmenarum_UI_ProxTitleCraft_ObjectFetching",
+            "value" : " Proximity Crafting"
+        },
+        { 
+            "op" : "add",
+            "path" : "/d8Arlmenarum_UI_ProxSubtitleCraft_ObjectFetching",
+            "value" : " ^#b9b5b2;Quick access to nearby station recipes ^shadow,green;[C]^reset;"
+        },
+        { 
+            "op" : "add",
+            "path" : "/d8Arlmenarum_UI_ProxTitleCraft",
+            "value" : " Plain Crafting"
+        },
+        { 
+            "op" : "add",
+            "path" : "/d8Arlmenarum_UI_ProxSubtitleCraft",
+            "value" : " ^#b9b5b2;Multiple category for separate recipes categories ^shadow,green;[C]^reset;"
+        }
+    ],
+    [
+        { 
+            "op" : "add",
             "path" : "/arlmUI_Config_ListsubTitle",
             "value" : "SELECT THE REPLACEMENT PANE OR DEFAULT"
         },

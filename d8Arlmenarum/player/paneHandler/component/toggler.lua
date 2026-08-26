@@ -14,6 +14,17 @@ toggler = {
         }
     },
     propertyPrepare = function()
+        if not shared.ArlmUI.playerProperty then 
+            shared.ArlmUI.playerProperty = {
+                paneHandler = {
+                    postInitDone = false,
+                    openScriptPane = {},
+                    shouldOpen = {},
+                    dismissScriptPane = {}
+                },
+                timer = 0
+            } 
+        end
         if not shared.ArlmUI.playerProperty.paneHandler then
             shared.ArlmUI.playerProperty.paneHandler = {
                 postInitDone = false,
@@ -61,6 +72,7 @@ toggler = {
                 end
                 shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName] = false
                 shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] = false
+                shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] = true
                 
 
                 toggler.data.shouldBeHidden[paneName] = nil
@@ -162,7 +174,7 @@ toggler = {
             --[[]]
                 --sb.setLogMap("-1.toggler", "Timer %s", toggler.data.updateVisibility.timer or 0)
                 if toggler.data.updateVisibility.timer > 0 then toggler.data.updateVisibility.timer = toggler.data.updateVisibility.timer - script.updateDt() else
-                    toggler.data.updateVisibility.timer = 0
+                    toggler.data.updateVisibility.timer = 0.1
                     local checkVis, doneCheck
                     --sb.setLogMap("2.toggler", "lastVisibility %s", toggler.data.lastVisibility or "none")
                     local count = 0
