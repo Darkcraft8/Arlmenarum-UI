@@ -1260,7 +1260,7 @@ end
                     itemRecipeList[identifier] =recipe
                     recipeOutput[identifier] = {
                         name = itemName,
-                        count = recipe.output.count or recipe.output[2] or 0,
+                        count = recipe.output.count or recipe.output[2] or 1,
                         parameters = (recipe.output.parameters or recipe.output[3] or {}),
                         config = itemConfig.config,
                         directory = itemConfig.directory

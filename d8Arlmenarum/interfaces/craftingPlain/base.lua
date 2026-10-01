@@ -4,18 +4,50 @@ require "/scripts/util.lua"
 craftingStationDatabase = {}
 recipeList = {}
 state = "idle"
+local recipesCache = function(recipes, filters, noCategoryFilters, newCache)
+    local id = ""    
+    id = id .. ",r["
+    for i, r in pairs(recipes or {}) do
+        local _r = r
+        if type(r) == "string" then 
+            if string.find(r, "/") == 1 then
+                _r = root.assetJson(r)
+            end
+        end
+        local n = arlm_recipeFunc.configParameter(_r.output, "shortdescription")
+        --sb.logInfo("%s : %s", n, string.sub(n, 1, 2))
+        if i == 1 then
+            id = string.format("%s%s=%s", id, i, string.sub(n, 1, 2))
+        else
+            id = string.format("%s:%s=%s", id, i, string.sub(n, 1, 2))
+        end
+    end
+    id = string.format("%s],f[%s]", id, sb.printJson(filters or {}))
+    id = string.format("%s,nCF[%s]", id, noCategoryFilters or false)
+
+    if newCache then 
+        shared.ArlmUI.recipe.cache[id] = newCache
+    end
+    --sb.logInfo("cache[%s] = %s", id, type(shared.ArlmUI.recipe.cache[id]))
+    return shared.ArlmUI.recipe.cache[id]
+end
 function prepareCrafting()
     craftingStationDatabase = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/craftingStationDatabase.json")
     recipeList = shared.ArlmUI.recipe.list --root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:list")-- root.assetsByExtension("recipe")
+    if not shared.ArlmUI.recipe.cache then shared.ArlmUI.recipe.cache = {} end
 end
 
 function filterRecipes(recipes, filters, noCategoryFilters, items) -- filter from a list... need to make one for arrays
     local recipes, filters, noCategoryFilters, items = copy(recipes), copy(filters), copy(noCategoryFilters), copy(items)
     if coroutine.yield then coroutine.yield() end
+
+    if type(filters) == "string" then filters = {filters} end
+    local cache = recipesCache(recipes, filters, noCategoryFilters)
+    if cache then return cache end
+
     --sb.logInfo("filtering recipe with : %s", filters)
     local time = 0
     local list = {}
-    if type(filters) == "string" then filters = {filters} end
     local shouldAdd = function(recipe, filters, items)
         if not recipe.groups then recipe.groups = {"plain", "all"} end
         for _, filter in pairs(filters or {}) do
@@ -87,5 +119,6 @@ function filterRecipes(recipes, filters, noCategoryFilters, items) -- filter fro
     end
     sb.setLogMap("0|arlmUICraftPane|Base|Filter", "Finished filtering recipes in %ss", time)
     --sb.logInfo("[arlmUICraftPane|Base|Filter] list : %s", list)
+    recipesCache(recipes, filters, noCategoryFilters, list)
     return list
 end

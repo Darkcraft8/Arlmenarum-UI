@@ -95,7 +95,9 @@ function crafting.update(dt)
         if recipe.progress < 1 then
             recipe.progress = recipe.progress + (dt / recipe.duration)
         else
+            sb.logInfo("recipe.output %s", recipe.output)
             if recipe.output[1] then
+                sb.logInfo("attempting to give table item")
                 if type(recipe.output[1]) == "table" then
                     for _, item in pairs(recipe.output or {}) do 
                         player.giveItem(item)
@@ -104,6 +106,7 @@ function crafting.update(dt)
                     player.giveItem(recipe.output)
                 end
             elseif recipe.output then
+                sb.logInfo("attempting to give non table item")
                 player.giveItem(recipe.output)
             end
             recipe.time = recipe.time - 1

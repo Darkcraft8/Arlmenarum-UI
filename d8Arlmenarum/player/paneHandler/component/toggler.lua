@@ -54,6 +54,7 @@ toggler = {
                 updateScript(devMode)
                 toggler.data.replaced = {}
                 toggler.checkOverride(paneName or scriptConfig["customBoundPane"], true)
+                toggler.data.updateVisibility.timer = 0
             end
         end)
         message.setHandler("arlm_UI_resetPane", function(messageName, isLocal, paneName) -- require the pane to use the mod toggle logic
@@ -68,6 +69,9 @@ toggler = {
                         coroutine.yield()
                         util.wait(0.1)
                         sb.logInfo("reOpenCoroutine opening %s", paneName)
+                        if (not toggler.checkOverride(paneName)) and (not scriptConfig.boundPane[paneName]["isDisplayed"]()) then
+                            interface.displayRegisteredPane(paneName)
+                        end
                         ArlmUI.openPane(paneName)
                     end)
                     coroutine.resume(toggler.data.reOpenCoroutine, paneName)
@@ -88,7 +92,7 @@ toggler = {
                     end
                 end
                 ArlmUI.dismissPane(paneName)
-                resetTimer = 0.1
+                toggler.data.updateVisibility.timer = 0
             end
         end)
 
@@ -143,17 +147,14 @@ toggler = {
         end
 
         if interface.hudVisible() then
-            if not _TeamBarPosition then
-                if not scriptConfig.boundPane["TeamBar"]["isDisplayed"]() then
-                    interface.displayRegisteredPane("TeamBar")
-                end
-                toggler.show["TeamBar"](true, "TeamBar")
+            if (not toggler.checkOverride("TeamBar")) and (not scriptConfig.boundPane["TeamBar"]["isDisplayed"]()) then
+                interface.displayRegisteredPane("TeamBar")
             end
             
             --[[]]
                 --sb.setLogMap("-1.toggler", "Timer %s", toggler.data.updateVisibility.timer or 0)
                 if toggler.data.updateVisibility.timer > 0 then toggler.data.updateVisibility.timer = toggler.data.updateVisibility.timer - script.updateDt() else
-                    toggler.data.updateVisibility.timer = 0.1
+                    toggler.data.updateVisibility.timer = 0.05
                     local checkVis, doneCheck
                     --sb.setLogMap("2.toggler", "lastVisibility %s", toggler.data.lastVisibility or "none")
                     local count = 0

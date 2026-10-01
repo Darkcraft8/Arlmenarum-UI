@@ -3,7 +3,7 @@
         { 
             "op" : "add",
             "path" : "/Arlm_Version",
-            "value" : "v0.0.0.1"
+            "value" : "v0.0.1.0"
         }
     ],
     [
@@ -49,7 +49,7 @@
         { 
             "op" : "add",
             "path" : "/arlmUI_SaveAndQuitMessage",
-            "value" : "This ins't an serious error, you just disconnected through the lua based escape dialog."
+            "value" : "This ins't an serious error, you just disconnected through the lua based escape dialog...\nI really need to find a cleaner way to disconnect through custom callback."
         }
     ]
 ]

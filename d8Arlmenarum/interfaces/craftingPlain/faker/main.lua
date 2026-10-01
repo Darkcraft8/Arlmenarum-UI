@@ -1,6 +1,6 @@
 -- Lua Based Recreation of the Crafting Pane
 
---- NOT FINISHED | WORK IN PROGRESS DO NOT USE !!! ---
+--- NOT FINISHED | WORK IN PROGRESS Here Be Dragons!!! ---
 -- Required
 	require "/scripts/vec2.lua"
 	require "/scripts/poly.lua"
@@ -404,7 +404,7 @@
 		local size = vec2.mul(widget.getSize("scrollArea"), 0.5)
 		lblWidget.position = vec2.add(pos, size)
         pane.addWidget(lblWidget, "prepareRecipes_lbl")
-		-- checking for itemName in recipes table
+		--[[ checking for itemName in recipes table -- seem to be slower than just filtering the whole recipe database
 		local itemRecipes = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:byItem")
 		local outRecipes = {}
 		for i, n in pairs(recipes or recipeList or {}) do 
@@ -420,8 +420,8 @@
 				table.insert(outRecipes, n)
 			end
 		end
-		--
-		local r, e = coroutine.resume(coRecipePrepare, outRecipes, filters or {}, noCategoryFilters or false)
+		--]]
+		local r, e = coroutine.resume(coRecipePrepare, outRecipes or recipes or recipeList, filters or {}, noCategoryFilters or false)
 		--sb.logInfo("recipes : %s, filters : %s, noCategoryFilters : %s", outRecipes, filters, noCategoryFilters)
 		if type(r) == "table" then recipes = r populateList() end
 		state = "prepareRecipes"
@@ -435,7 +435,7 @@
 			updRecipeListCo = coroutine.create(function()
 				local canCraft = arlm_recipeFunc.canCraftRecipes(recipeCfg or {}, true, player.isAdmin()) or {}
 				if not (canCraft and widgetList) then return end
-				local maxProcess = 20
+				local maxProcess = 10
 				local processPerTick = 0
 				for i, b in pairs(recipeCfg or {}) do
 					widget.setVisible(b.path..".notcraftableoverlay", (canCraft[i] == 0) or false)
