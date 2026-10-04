@@ -164,7 +164,7 @@ function init() -- happen before displayed
     paneCfgs.useSmallIcon = widget.getChecked("btnUseSmollIcon")
     
     globalyRequiresBlueprint = config.getParameter("requiresBlueprint", true)
-    disableTimer = config.getParameter("disableTimer", false)
+    paneCfgs.skipDuration = config.getParameter("disableTimer", false)
     playerConfig = root.assetJson("/player.config")
 
     scannedObject = scannedObject or {}
