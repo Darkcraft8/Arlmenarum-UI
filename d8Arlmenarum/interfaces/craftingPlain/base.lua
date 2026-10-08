@@ -5,7 +5,9 @@ craftingStationDatabase = {}
 recipeList = {}
 state = "idle"
 local recipesCache = function(recipes, filters, noCategoryFilters, newCache)
-    local id = ""    
+    if not shared.ArlmUI then return end -- xSB Env, cache would bloat player properties/config/status properties
+    local id = ""
+    --[[]]
     id = id .. ",r["
     for i, r in pairs(recipes or {}) do
         local _r = r
@@ -24,6 +26,10 @@ local recipesCache = function(recipes, filters, noCategoryFilters, newCache)
     end
     id = string.format("%s],f[%s]", id, sb.printJson(filters or {}))
     id = string.format("%s,nCF[%s]", id, noCategoryFilters or false)
+    --]]
+    --[[
+    id = id .. sb.printJson(recipes) .. sb.printJson(filters) -- i don't know if it more performant or not... likely not
+    --]]
 
     if newCache then 
         shared.ArlmUI.recipe.cache[id] = newCache
@@ -33,8 +39,13 @@ local recipesCache = function(recipes, filters, noCategoryFilters, newCache)
 end
 function prepareCrafting()
     craftingStationDatabase = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/craftingStationDatabase.json")
-    recipeList = shared.ArlmUI.recipe.list --root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:list")-- root.assetsByExtension("recipe")
-    if not shared.ArlmUI.recipe.cache then shared.ArlmUI.recipe.cache = {} end
+    if not shared.ArlmUI then
+        recipeList = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:list")
+    else
+        recipeList = shared.ArlmUI.recipe.list
+        if not shared.ArlmUI.recipe.cache then shared.ArlmUI.recipe.cache = {} end
+    end
+    --root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:list")-- root.assetsByExtension("recipe")
 end
 
 function filterRecipes(recipes, filters, noCategoryFilters, items) -- filter from a list... need to make one for arrays

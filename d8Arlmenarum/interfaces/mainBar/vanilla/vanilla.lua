@@ -32,7 +32,7 @@ end
 
 update = function(dt)
     ArlmUI.update(dt)
-    local shouldDismiss = not (shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName])
+    local shouldDismiss = not (ArlmUI.getProperty("paneHandler").shouldOpen[boundPaneName])
     if shouldDismiss then pane.dismiss() return end
     clickEvent = nil
     populate()
@@ -84,7 +84,13 @@ dismissed = function()
     
     ArlmUI.setClosed(boundPaneName)
     ArlmUI.checkPlayerProperty()
-    shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName] = false
+    local n = {
+        paneHandler = {
+            shouldOpen = {}
+        }
+    }
+    n.paneHandler.shouldOpen[boundPaneName] = false
+    ArlmUI.setProperty(n)
     --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
     if config.getParameter("hideBoundPane") then
         world.sendEntityMessage(player.id(), "arlm_UI_showBoundPane", boundPaneName)
@@ -141,7 +147,7 @@ populate = function(startIndex)
                                 paneIsOpen = true
                             end
                         elseif string.lower(val.type) == "scriptpane" then
-                            if shared.ArlmUI.playerProperty.paneHandler.shouldOpen[val.identifier or val.pane] then
+                            if ArlmUI.getProperty("paneHandler").shouldOpen[val.identifier or val.pane] then
                                 image = val.open
                                 paneIsOpen = true
                             end

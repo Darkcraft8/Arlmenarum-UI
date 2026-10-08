@@ -2,8 +2,17 @@ require "/d8Arlmenarum/interfaces/config.lua"
 
 function init()
     ArlmUI.init()
-    shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane["arlmenarumConfig"] = false
-    shared.ArlmUI.playerProperty.paneHandler.openScriptPane["arlmenarumConfig"] = true
+    
+    local n = {
+        paneHandler = {
+            openScriptPane = {}
+            dismissScriptPane = {}
+        }
+    }
+    n.paneHandler.openScriptPane["arlmenarumConfig"] = true
+    n.paneHandler.dismissScriptPane["arlmenarumConfig"] = false
+    ArlmUI.setProperty(n)
+
     paneConfig = ArlmUI.getConfig()["paneConfig"]
 end
 
@@ -21,9 +30,14 @@ function uninit()
 end
 
 function dismissed()
-    shared.ArlmUI.playerProperty.paneHandler.openScriptPane["arlmenarumConfig"] = false
+    local n = {
+        paneHandler = {
+            openScriptPane = {}
+        }
+    }
+    n.paneHandler.openScriptPane["arlmenarumConfig"] = false
+    ArlmUI.setProperty(n)
 end
-
 
 function setReplacementPane(paneName, newPath, resetAfterSelection)
     local configFile = root.getConfiguration("arlmenarumUI")

@@ -4,8 +4,9 @@ require "/d8Arlmenarum/interfaces/escapeDialog/requirement.lua"
 
 local widgetList = {}
 function init()
-    shared.ArlmUI = shared.ArlmUI or {}
-    shared.ArlmUI.ArlmUI_customEscapeOpen = true
+    if shared.ArlmUI then
+        shared.ArlmUI.ArlmUI_customEscapeOpen = true
+    end
     player.setProperty("ArlmUI_customEscapeOpen", true)
     populateBtn()
 end

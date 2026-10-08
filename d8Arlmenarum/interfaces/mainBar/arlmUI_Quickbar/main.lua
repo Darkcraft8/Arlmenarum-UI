@@ -138,9 +138,17 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
     end
 
     function displayed()
-        shared.ArlmUI.playerProperty.paneHandler.openScriptPane[boundPaneName] = true
-        shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName] = true
-        shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[boundPaneName] = false
+        local n = {
+            paneHandler = {
+                shouldOpen = {},
+                openScriptPane = {},
+                dismissScriptPane = {}
+            }
+        }
+        n.paneHandler.openScriptPane[boundPaneName] = true
+        n.paneHandler.shouldOpen[boundPaneName] = true
+        n.paneHandler.dismissScriptPane[boundPaneName] = false
+        ArlmUI.setProperty(n)
     end
 
     function ArlmUI.getPane(paneName, defaultValue, returnPath) -- small override
@@ -158,7 +166,7 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
 
     function update(dt)
         ArlmUI.update(dt)
-        local shouldDismiss = not (shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName])
+        local shouldDismiss = not (ArlmUI.getProperty("paneHandler").shouldOpen[boundPaneName])
         if shouldDismiss then pane.dismiss() return end
         if buttonList then
             --sb.setLogMap("QuickBar Timer ", configUpdateTimer)
@@ -272,7 +280,14 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
 
         ArlmUI.setClosed(boundPaneName)
         ArlmUI.checkPlayerProperty()
-        shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName] = false
+        
+        local n = {
+            paneHandler = {
+                shouldOpen = {}
+            }
+        }
+        n.paneHandler.shouldOpen[boundPaneName] = true
+        ArlmUI.setProperty(n)
         --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
         if config.getParameter("hideBoundPane") then
             world.sendEntityMessage(player.id(), "arlm_UI_showBoundPane", boundPaneName)

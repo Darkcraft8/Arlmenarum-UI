@@ -15,29 +15,26 @@ toggler = {
         replaced = {}
     },
     propertyPrepare = function()
-        if not shared.ArlmUI.playerProperty then 
-            shared.ArlmUI.playerProperty = {
-                paneHandler = {
-                    postInitDone = false,
-                    openScriptPane = {},
-                    shouldOpen = {},
-                    dismissScriptPane = {}
-                },
-                timer = 0
-            } 
-        end
-        if not shared.ArlmUI.playerProperty.paneHandler then
-            shared.ArlmUI.playerProperty.paneHandler = {
+        ArlmUI.initProperty()
+        
+        if not ArlmUI.getProperty("paneHandler") then
+            local n = ArlmUI.getProperty("paneHandler")
+            n.paneHandler = {
                 postInitDone = false,
-                openScriptPane = shared.ArlmUI.playerProperty.paneHandler.openScriptPane or {},
-                shouldOpen = shared.ArlmUI.playerProperty.paneHandler.shouldOpen or {},
-                dismissScriptPane = shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane or {}
+                openScriptPane = n.paneHandler.openScriptPane or {},
+                shouldOpen = n.paneHandler.shouldOpen or {},
+                dismissScriptPane = n.paneHandler.dismissScriptPane or {}
             }
+            ArlmUI.setProperty(n)
         else
-            if not (shared.ArlmUI.playerProperty.paneHandler.postInitDone ~= nil) then shared.ArlmUI.playerProperty.paneHandler.postInitDone = false end
-            if not (shared.ArlmUI.playerProperty.paneHandler.openScriptPane ~= nil) then shared.ArlmUI.playerProperty.paneHandler.openScriptPane = {} end
-            if not (shared.ArlmUI.playerProperty.paneHandler.shouldOpen ~= nil) then shared.ArlmUI.playerProperty.paneHandler.shouldOpen = {} end
-            if not (shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane ~= nil) then shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane = {} end
+            local n = {
+                paneHandler = {}
+            }
+            if not (n.paneHandler.postInitDone ~= nil) then n.paneHandler.postInitDone = false end
+            if not (n.paneHandler.openScriptPane ~= nil) then n.paneHandler.openScriptPane = {} end
+            if not (n.paneHandler.shouldOpen ~= nil) then n.paneHandler.shouldOpen = {} end
+            if not (n.paneHandler.dismissScriptPane ~= nil) then n.paneHandler.dismissScriptPane = {} end
+            ArlmUI.setProperty(n)
         end
     end,
 
@@ -62,7 +59,7 @@ toggler = {
                 sb.logInfo("[Arlmenarum | UI]: Reseting %s", paneName)
                 if not paneName then return end
 
-                if shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName] or scriptConfig["openInInit"][paneName] then 
+                if ArlmUI.getProperty("paneHandler").shouldOpen[paneName] or scriptConfig["openInInit"][paneName] then 
                     toggler.data.reOpenCoroutine = coroutine.create(function(paneName)
                         local paneName = paneName
                         sb.logInfo("reOpenCoroutine preparing for %s", paneName)
@@ -76,9 +73,12 @@ toggler = {
                     end)
                     coroutine.resume(toggler.data.reOpenCoroutine, paneName)
                 end
-                shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName] = false
-                shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] = false
-                shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] = true
+                local n = ArlmUI.getProperty("paneHandler")
+                n.paneHandler = {}
+                n.paneHandler.shouldOpen[paneName] = false
+                n.paneHandler.openScriptPane[paneName] = false
+                n.paneHandler.dismissScriptPane[paneName] = true
+                ArlmUI.setProperty(n)
                 
 
                 toggler.data.shouldBeHidden[paneName] = nil
@@ -110,13 +110,17 @@ toggler = {
         --sb.logInfo("[Arlmenarum | UI] : Toggler Already Open Pane : %s", toggler.data.postInit.paneOpen)
         --sb.logInfo("shared %s", shared)
         --sb.logInfo("shared.ArlmUI %s", sb.printJson(shared.ArlmUI, 1))
-        shared.ArlmUI.playerProperty.paneHandler.postInitDone = true
+        
+        local n = ArlmUI.getProperty("paneHandler")
+        n.paneHandler = {}
+        n.paneHandler.postInitDone = true
+        ArlmUI.setProperty(n)
 
         for paneName, bool in pairs(scriptConfig["openInInit"]) do
-            if (shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] or toggler.data.postInit.paneOpen[paneName]) and shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] then
+            if (ArlmUI.getProperty("paneHandler").openScriptPane[paneName] or toggler.data.postInit.paneOpen[paneName]) and ArlmUI.getProperty("paneHandler").dismissScriptPane[paneName] then
                 ArlmUI.setClosed(paneName)
             end
-            if (not (shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] or toggler.data.postInit.paneOpen[paneName])) and bool then
+            if (not (ArlmUI.getProperty("paneHandler").openScriptPane[paneName] or toggler.data.postInit.paneOpen[paneName])) and bool then
                 sb.logInfo("postInit openPane %s", paneName)
                 ArlmUI.openPane(paneName)
             end
@@ -129,8 +133,8 @@ toggler = {
         -- Debug bind to open default config
             local openConfigHeld = input.bindHeld("d8Arlm_ui","openDefaultConfigPane")
             if openConfigHeld then
-                if not shared.ArlmUI.playerProperty.paneHandler.openScriptPane["arlmenarumConfig"] then
-                    shared.ArlmUI.playerProperty.paneHandler.openScriptPane["arlmenarumConfig"] = true
+                if not ArlmUI.getProperty("paneHandler").openScriptPane["arlmenarumConfig"] then
+                    ArlmUI.getProperty("paneHandler").openScriptPane["arlmenarumConfig"] = true
                     --player.setProperty("Arlmenarum_UI", shared.ArlmUI.playerProperty)
                     player.interact("ScriptPane", "/d8Arlmenarum/interfaces/config/vanillaStyle/pane.config")
                 end
@@ -185,7 +189,10 @@ toggler = {
     
     uninit = function()
         --toggler.show["TeamBar"](true)
-        shared.ArlmUI.playerProperty.paneHandler.postInitDone = false
+        local n = ArlmUI.getProperty("paneHandler")
+        n.paneHandler = {}
+        n.paneHandler.postInitDone = false
+        ArlmUI.setProperty(n)
     end,
 
     show = {

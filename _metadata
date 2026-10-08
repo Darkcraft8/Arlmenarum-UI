@@ -1,13 +1,16 @@
 {
   "author" : "Darkcraft8",
-  "description" : "THIS MOD REQUIRE OPENSTARBOUND OR A FORK OF IT!!!\nThis mod add a experimental ui framework that has a few feature one of the biggest one is the selection of scripted replacement pane(when configured),\nit currently come packaged with : an escape menu replacer,\ntwo mainBar replacer... a recreation of the vanilla action bar due to limitation and a quickBar(isn't able to handle quickBar buttons),\na work in progress plain crafting pane replacer that come with a recipe queue system (require a scripted pane to use this feature, the mod come with an experimental terraria inspired plain crafting pane replacer).",
-  "recommendedClient" : "openStarbound",
+  "description" : "THIS MOD REQUIRE OPENSTARBOUND OR A FORK OF IT!!!\n\nThis mod add a experimental ui framework that has a few feature,\nOne of the biggest one is the selection of scripted replacement pane(when configured).\n\nNotes that this mod was developed on 17 years old hardware, you will likely have better performance than me who optimizised a lot of the scripts, feel free to give feedback.\n\nIt currently come packaged with : \n\nAn escape menu replacer,\nTwo mainBar replacer... a recreation of the vanilla action bar due to limitation and a quickBar(isn't able to handle quickBar buttons),\nA plain crafting pane replacer that come with a recipe queue system (require a scripted pane to use this feature, the mod come with an experimental terraria inspired plain crafting pane replacer that can search nearby object for recipes (need to be enabled through patch) ),\nA work in progress replication of the vanilla crafting pane logic in lua that can use vanilla crafting pane config.",
   "friendlyName" : "Arlmenarum | UI",
+  "include" : [],
+  "link" : "steam://url/CommunityFilePage/3815758214",
   "name" : "d8Arlmenarum_UI",
   "priority" : 8999,
-  "include" : [],
+  "recommendedClient" : "openStarbound",
   "require" : ["d8_sharedFiles", "d8Arlmenarum_System"],
-  "tags" : "Miscellaneous|Dungeons|Mechanics",
-  "version" : "Dev:0.1.0",
-  "scripts": {}
+  "scripts" : {
+  },
+  "steamContentId" : "3815758214",
+  "tags" : "Miscellaneous|User Interface|Mechanics",
+  "version" : "Release:1.1.0"
 }

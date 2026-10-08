@@ -84,7 +84,8 @@ require "/d8Arlmenarum/player/paneHandler/component/toggler.lua"
         if ArlmUI.init then ArlmUI.init() end
         devMode = cfg.devMode or false
 
-        shared.ArlmUI.ArlmUI_customEscapeOpen = false
+        player.setProperty("ArlmUI_customEscapeOpen", false)
+        if shared.ArlmUI then shared.ArlmUI.ArlmUI_customEscapeOpen = false end
         interfaceCfg = root.assetJson("/interface.config")
         sb.logInfo("[Arlmenarum | UI]: Bindings vanilla pane")
         updateScript(devMode)

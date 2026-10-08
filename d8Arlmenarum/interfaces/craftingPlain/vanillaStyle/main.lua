@@ -153,8 +153,16 @@ function init() -- happen before displayed
     D8Tooltip:init()
     paneName = config.getParameter("boundPaneName", "ReplaceMe")
     world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", paneName)
-    shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] = true
-    shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] = false
+    
+    local n = {
+        paneHandler = {
+            openScriptPane = {},
+            dismissScriptPane = {}
+        }
+    }
+    n.paneHandler.openScriptPane[paneName] = true
+    n.paneHandler.dismissScriptPane[paneName] = false
+    ArlmUI.setProperty(n)
     
 	if config.getParameter("hideBoundPane") then
         world.sendEntityMessage(player.id(), "arlm_UI_hideBoundPane", paneName)
@@ -290,18 +298,26 @@ end
 ]]
 
 function update(dt)
+    ArlmUI.initProperty()
     -- postInit handling
-        if not (shared.ArlmUI.playerProperty.paneHandler or {paneHandler = {}}).postInitDone then 
-            shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] = true
-            shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] = false
+        if not (ArlmUI.getProperty("paneHandler") or {paneHandler = {}}).postInitDone then
+            local n = {
+                paneHandler = {
+                    openScriptPane = {},
+                    dismissScriptPane = {}
+                }
+            }
+            n.paneHandler.openScriptPane[paneName] = true
+            n.paneHandler.dismissScriptPane[paneName] = false
+            ArlmUI.setProperty(n)
         end
     --
     if _update then _update(dt) end
     D8Tooltip:update(dt)
-    if not shared.ArlmUI.playerProperty.paneHandler then return end
-    local shouldBeOpen = shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName]
-    local openScriptPane = shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName]
-    local dismissRequested = shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName]
+    if not ArlmUI.getProperty("paneHandler") then return end
+    local shouldBeOpen = ArlmUI.getProperty("paneHandler").shouldOpen[paneName]
+    local openScriptPane = ArlmUI.getProperty("paneHandler").openScriptPane[paneName]
+    local dismissRequested = ArlmUI.getProperty("paneHandler").dismissScriptPane[paneName]
     
     if dismissRequested or (not (shouldBeOpen and openScriptPane)) then pane.dismiss() end
     --sb.setLogMap("boundPaneName", "%s, shouldBeOpen %s", paneName, shouldBeOpen)
@@ -590,8 +606,14 @@ function dismissed()
     if root.assetJson("/arlmenarumUI.config")["customBoundPane"][config.getParameter("boundPane")] then
         interface.bindRegisteredPane(config.getParameter("boundPane"))["dismiss"]()
     end
-
-    shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName] = false
+    
+    local n = {
+        paneHandler = {
+            shouldOpen = {}
+        }
+    }
+    n.paneHandler.shouldOpen[paneName] = false
+    ArlmUI.setProperty(n)
     --player.setProperty("Arlmenarum_UI", ArlmUI_playerProperty)
 
     ArlmUI.setClosed(paneName)
@@ -602,7 +624,7 @@ end
 
 function uninit()
     sb.logInfo("uninit called")
-    if shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] or (not shared.ArlmUI.playerProperty.paneHandler.shouldOpen[paneName]) then
+    if ArlmUI.setProperty("paneHandler").dismissScriptPane[paneName] or (not ArlmUI.setProperty("paneHandler").shouldOpen[paneName]) then
         pane.dismiss()
     end
     D8Tooltip:uninit()
@@ -785,7 +807,7 @@ end
                             category = {
                                 {
                                     shortdescription = "All",
-                                    icon = "/items/active/weapons/fist/fisticon.png",
+                                    icon = "/animations/chatting/menu.png:1?scalenearest=2",
                                     filter = {}
                                 }
                             },

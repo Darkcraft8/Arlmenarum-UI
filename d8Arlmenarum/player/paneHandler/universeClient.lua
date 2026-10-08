@@ -15,6 +15,7 @@ shared.ArlmUI = shared.ArlmUI or default
 -- has access to world
 function init() -- on server entering
     --sb.logInfo("universe client init") sb.logInfo("shared.ArlmUI %s", sb.printJson(shared.ArlmUI, 1))
+    if xsb then sb.logWarn('[Arlmenarum UI] xStarbound "Patch Lua Smuggling" meaning that the anti-desynch approach used by ArlmUi cannot be used and as such a legacy support is enabled.')
     shared = shared or {}
     shared.ArlmUI = shared.ArlmUI or default
     if root then shared.ArlmUI.recipe = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config") else

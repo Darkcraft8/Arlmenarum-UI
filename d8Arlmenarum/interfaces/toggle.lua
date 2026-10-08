@@ -19,19 +19,13 @@ local hasLogMapQueuer = function()
     return false
 end
 local shouldBeOpen = function()
-    if not shared.ArlmUI.showHUD then
-        if hasLogMapQueuer() then 
-            --logMap.func:queue(0.15, "ArlmUI | Toggler " .. boundPaneName, "HUD isn't shown")
-        end
-        --return false 
-    end
-    if not (shared.ArlmUI.playerProperty.paneHandler.shouldOpen or {})[boundPaneName] then
+    if not (ArlmUI.getProperty("paneHandler").shouldOpen or {})[boundPaneName] then
         if hasLogMapQueuer() then
             logMap.func:queue(0.15, "ArlmUI | Toggler " .. boundPaneName, "shouldn't be open")
         end
         return false 
     end
-    if (shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane or {})[boundPaneName] then 
+    if (ArlmUI.getProperty("paneHandler").dismissScriptPane or {})[boundPaneName] then 
         if hasLogMapQueuer() then 
             logMap.func:queue(0.15, "ArlmUI | Toggler " .. boundPaneName, "marked for dismissal") 
         end
@@ -39,7 +33,7 @@ local shouldBeOpen = function()
     end
     
     if hasLogMapQueuer() then 
-        logMap.func:queue(0.15, "ArlmUI | Toggler " .. boundPaneName, "showHud %s, shouldBeOpen %s, dismiss %s", (shared.ArlmUI.playerProperty.paneHandler.shouldOpen or {})[boundPaneName], (shared.ArlmUI.playerProperty.paneHandler.shouldOpen or {})[boundPaneName], (shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane or {})[boundPaneName]) 
+        logMap.func:queue(0.15, "ArlmUI | Toggler " .. boundPaneName, "showHud %s, shouldBeOpen %s, dismiss %s", (ArlmUI.getProperty("paneHandler").shouldOpen or {})[boundPaneName], (ArlmUI.getProperty("paneHandler").shouldOpen or {})[boundPaneName], (ArlmUI.getProperty("paneHandler").dismissScriptPane or {})[boundPaneName]) 
     end
     
     return true
@@ -77,8 +71,16 @@ function arlm_ui_toggler.init()
     arlmUI_Installed = root.assetJson("/versioning.config")["arlmUI"] or root.assetJson("/interface.config")["arlmUI_Installed"]
     
     --shared.ArlmUI.playerProperty = player.getProperty("Arlmenarum_UI") or {}
-    shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[boundPaneName] = false
-    shared.ArlmUI.playerProperty.paneHandler.openScriptPane[boundPaneName] = true
+    
+    local n = {
+        paneHandler = {
+            openScriptPane = {},
+            dismissScriptPane = {}
+        }
+    }
+    n.paneHandler.openScriptPane[boundPaneName] = false
+    n.paneHandler.dismissScriptPane[boundPaneName] = false
+    ArlmUI.setProperty(n)
     --player.setProperty("Arlmenarum_UI", shared.ArlmUI.playerProperty)
 
     world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", boundPaneName)
@@ -101,7 +103,7 @@ function arlm_ui_toggler.update(dt)
         end
         if not _shouldBeOpen then pane.dismiss() end
         -- postInit handling
-            if not (shared.ArlmUI.playerProperty.paneHandler or {paneHandler = {}}).postInitDone then 
+            if not (ArlmUI.getProperty("paneHandler") or {paneHandler = {}}).postInitDone then 
                 --world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", boundPaneName)
             end
         --
@@ -111,15 +113,30 @@ end
 
 function arlm_ui_toggler.displayed()
     if arlmUI_Installed then
-        shared.ArlmUI.playerProperty.paneHandler.openScriptPane[boundPaneName] = true
-        shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[boundPaneName] = false
+        local n = {
+            paneHandler = {
+                openScriptPane = {},
+                dismissScriptPane = {}
+            }
+        }
+        n.paneHandler.openScriptPane[boundPaneName] = true
+        n.paneHandler.dismissScriptPane[boundPaneName] = false
+        ArlmUI.setProperty(n)
     end
 end
 
 function arlm_ui_toggler.dismissed()
     if arlmUI_Installed then
         ArlmUI.setClosed(boundPaneName)
-        shared.ArlmUI.playerProperty.paneHandler.shouldOpen[boundPaneName] = false
+        local n = {
+            paneHandler = {
+                shouldOpen = {},
+                dismissScriptPane = {}
+            }
+        }
+        n.paneHandler.shouldOpen[boundPaneName] = false
+        ArlmUI.setProperty(n)
+
         if config.getParameter("hideBoundPane") then
             world.sendEntityMessage(player.id(), "arlm_UI_showBoundPane", boundPaneName)
         end

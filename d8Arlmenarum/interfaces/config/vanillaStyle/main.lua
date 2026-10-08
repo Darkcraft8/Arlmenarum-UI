@@ -143,7 +143,7 @@ function update(dt)
         searchUpdateTimer = math.max(searchUpdateTimer - dt, 0)
     elseif searchUpdateTimer == 0 then
         searchUpdateTimer = -404
-        searchString = widget.getText("textbox")
+        searchString = widget.getText("creditLayout.textbox")
         populateCategory()
         --if prevOptionList then populateOption(currentPaneName) end
     end
@@ -216,7 +216,7 @@ function populateCategory() -- should only need to be called once
             end
         end
         if catCfg.option then
-            if (#catCfg.option > 1) or catCfg.forceShow then
+            if (util.tableSize(catCfg.option) > 1) or catCfg.forceShow then
                 if searchString then
                     if not (searchString == "") then
                         if string.find(string.lower(add.buttonName.stringText),  string.lower(searchString)) then
@@ -364,7 +364,7 @@ function back()
 end
 
 function textboxFinish()
-    widget.blur("textbox")
+    widget.blur("creditLayout.textbox")
 end
 function textboxUpdate()
     searchUpdateTimer = 0.25

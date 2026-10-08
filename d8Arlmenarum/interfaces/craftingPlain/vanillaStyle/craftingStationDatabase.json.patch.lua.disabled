@@ -1201,7 +1201,7 @@ end
                         category = {
                             {
                                 shortdescription = "All",
-                                icon = "/items/active/weapons/fist/fisticon.png",
+                                icon = "/animations/chatting/menu.png:1?scalenearest=2",
                                 filter = {}
                             }
                         }

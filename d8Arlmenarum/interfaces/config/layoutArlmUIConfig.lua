@@ -1,3 +1,4 @@
+--WIP: will be used when i redo the config pane
 function arlmUILayout_Init()
     sb.logInfo("arlmUILayout_Init")
 end
