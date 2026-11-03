@@ -15,6 +15,7 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
     local wasInPane = false
     local interfaceCfg
     local boundPaneName
+    local postInitTime = 0
     local function prepareVanillaMainBarButtonTextures()
         interfaceCfg = root.assetJson("/interface.config")
 
@@ -134,7 +135,10 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
         for _, scriptPath in ipairs(config.getParameter("requirementScript", {})) do
             require(scriptPath)
         end
+        
+        postInitTime = 0.5
         populateList()
+        updateBtn()
     end
 
     function displayed()
@@ -163,97 +167,13 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
             return paneCfg
         end
     end
-
+    updateTimer = 0
     function update(dt)
         ArlmUI.update(dt)
         local shouldDismiss = not (ArlmUI.getProperty("paneHandler").shouldOpen[boundPaneName])
         if shouldDismiss then pane.dismiss() return end
         if buttonList then
             --sb.setLogMap("QuickBar Timer ", configUpdateTimer)
-            local updateBtn = function()
-                for _, id in ipairs(buttonList) do 
-                    local enabled = true
-                    local hovered = false
-                    local button = listName .. "." .. id
-                    local data = widget.getData(button)
-                    if widget.getChildAt(mousePos) and mouseInPane then
-                        local childName = widget.getChildAt(mousePos)
-                        childName = string.gsub(childName, "%.buttons%.list%.", "")
-                        childName = string.gsub(childName, "%.base", "")
-                        childName = string.gsub(childName, "%.icon", "")
-                        if childName == id then
-                            hovered = true
-                        end
-                    end
-                    if data.require then
-                        local any = false
-                        local inverse = data.requireInvert
-                        
-                        for _, requirementName in ipairs(data.require) do 
-                            if requirementName then
-                                if type(requirementName) == "string" then
-                                    if requirement[requirementName] then
-                                        if not requirement[requirementName]() then
-                                            enabled = false
-                                        else
-                                            any = true
-                                        end
-                                    else
-                                        enabled = false
-                                    end
-                                elseif type(requirementName) == "table" then
-                                    if requirement[requirementName[1] or requirementName.command] then
-                                        if not requirement[requirementName[1] or requirementName.command](table.unpack(requirementName[2] or requirementName.args)) then
-                                            enabled = false
-                                        else
-                                            any = true
-                                        end
-                                    else
-                                        enabled = false
-                                    end
-                                end
-                            end
-                        end
-                        if data.requireCond == "any" then
-                            enabled = any
-                        end
-                        if inverse then
-                            enabled = not enabled
-                        end
-                    end
-
-                    disabled[id] = not enabled
-                    if data.paneName then
-                        if enabled then
-                            if ArlmUI.isOpen(data.paneName) then
-                                if hovered then
-                                    widget.setImage(button..".base", data.openHover)
-                                else
-                                    widget.setImage(button..".base", data.open)
-                                end
-                            else
-                                if hovered then
-                                    widget.setImage(button..".base", data.hover)
-                                else
-                                    widget.setImage(button..".base", data.base)
-                                end
-                            end
-                        else
-                            widget.setImage(button..".base", data.disabled)
-                        end
-                    else
-                        if enabled then
-                            if hovered then
-                                widget.setImage(button..".base", data.hover)
-                            else
-                                widget.setImage(button..".base", data.base)
-                            end
-                        else
-                            widget.setImage(button..".base", data.disabled)
-                        end
-                    end
-                end
-            end
             if configUpdateTimer > 0 then configUpdateTimer = configUpdateTimer - dt else
                 arlmUICFG = ArlmUI.getConfig()
                 configUpdateTimer = 2.5
@@ -265,6 +185,107 @@ require "/shared/darkcraft8/d8ToolTipUtil/tooltips.lua"
             elseif mouseInPane then
                 updateBtn()
                 mouseInPane = false
+            elseif updateTimer > 0 then
+                updateTimer = math.max(updateTimer - dt, 0)
+            else
+                updateBtn()
+                updateTimer = 0.125
+            end
+            
+            if world.entityExists(player.id()) then
+                if postInitTime > 0 then
+                    postInitTime = math.max(postInitTime - dt, 0)
+                elseif postInitTime == 0 then
+                    populateList()
+                    postInitTime = -1
+                end
+            else
+                postInitTime = 0.5
+            end
+        end
+    end
+
+    function updateBtn()
+        for _, id in ipairs(buttonList) do 
+            local enabled = true
+            local hovered = false
+            local button = listName .. "." .. id
+            local data = widget.getData(button)
+            if widget.getChildAt(mousePos) and mouseInPane then
+                local childName = widget.getChildAt(mousePos)
+                childName = string.gsub(childName, "%.buttons%.list%.", "")
+                childName = string.gsub(childName, "%.base", "")
+                childName = string.gsub(childName, "%.icon", "")
+                if childName == id then
+                    hovered = true
+                end
+            end
+            if data.require then
+                local any = false
+                local inverse = data.requireInvert
+                
+                for _, requirementName in ipairs(data.require) do 
+                    if requirementName then
+                        if type(requirementName) == "string" then
+                            if requirement[requirementName] then
+                    if not requirement[requirementName]() then
+                        enabled = false
+                    else
+                        any = true
+                    end
+                            else
+                    enabled = false
+                            end
+                        elseif type(requirementName) == "table" then
+                            if requirement[requirementName[1] or requirementName.command] then
+                    if not requirement[requirementName[1] or requirementName.command](table.unpack(requirementName[2] or requirementName.args)) then
+                        enabled = false
+                    else
+                        any = true
+                    end
+                            else
+                    enabled = false
+                            end
+                        end
+                    end
+                end
+                if data.requireCond == "any" then
+                    enabled = any
+                end
+                if inverse then
+                    enabled = not enabled
+                end
+            end
+
+            disabled[id] = not enabled
+            if data.paneName then
+                if enabled then
+                    if ArlmUI.isOpen(data.paneName) then
+                        if hovered then
+                            widget.setImage(button..".base", data.openHover)
+                        else
+                            widget.setImage(button..".base", data.open)
+                        end
+                    else
+                        if hovered then
+                            widget.setImage(button..".base", data.hover)
+                        else
+                            widget.setImage(button..".base", data.base)
+                        end
+                    end
+                else
+                    widget.setImage(button..".base", data.disabled)
+                end
+            else
+                if enabled then
+                    if hovered then
+                        widget.setImage(button..".base", data.hover)
+                    else
+                        widget.setImage(button..".base", data.base)
+                    end
+                else
+                    widget.setImage(button..".base", data.disabled)
+                end
             end
         end
     end

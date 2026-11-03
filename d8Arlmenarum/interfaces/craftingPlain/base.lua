@@ -4,8 +4,9 @@ require "/scripts/util.lua"
 craftingStationDatabase = {}
 recipeList = {}
 state = "idle"
+debugMode = false
 local recipesCache = function(recipes, filters, noCategoryFilters, newCache)
-    if not shared.ArlmUI then return end -- xSB Env, cache would bloat player properties/config/status properties
+    if not shared.ArlmUI then return end -- not shared.ArlmUI Env, cache would bloat player properties/config/status properties
     local id = ""
     --[[]]
     id = id .. ",r["
@@ -50,13 +51,19 @@ end
 
 function filterRecipes(recipes, filters, noCategoryFilters, items) -- filter from a list... need to make one for arrays
     local recipes, filters, noCategoryFilters, items = copy(recipes), copy(filters), copy(noCategoryFilters), copy(items)
+    if debugMode then sb.logInfo("filterRecipes called") end
     if coroutine.yield then coroutine.yield() end
 
     if type(filters) == "string" then filters = {filters} end
     local cache = recipesCache(recipes, filters, noCategoryFilters)
-    if cache then return cache end
+    if cache then
+        if debugMode then sb.logInfo("cache found") end
+    return cache end
+    if debugMode then 
+        sb.logInfo("filtering recipe with : %s", filters)
+        sb.logInfo("recipe : %s", #recipes)
+    end
 
-    --sb.logInfo("filtering recipe with : %s", filters)
     local time = 0
     local list = {}
     local shouldAdd = function(recipe, filters, items)
@@ -64,9 +71,12 @@ function filterRecipes(recipes, filters, noCategoryFilters, items) -- filter fro
         for _, filter in pairs(filters or {}) do
             local outputedItemKind = arlm_recipeFunc.itemName(recipe.output)
             local shouldAdd = false
+            if debugMode then sb.logInfo("outputedItemKind : %s", outputedItemKind) end
             for i = 1, #(recipe.groups) do
+                if debugMode then sb.logInfo("filters : %s == %s -> %s", recipe.groups[i], filter, recipe.groups[i] == filter) end
                 if recipe.groups[i] == filter then
                     shouldAdd = true
+                    break
                 end
             end
             if items then
@@ -78,15 +88,19 @@ function filterRecipes(recipes, filters, noCategoryFilters, items) -- filter fro
                     end
                 end
             end
+            if debugMode then sb.logInfo("shouldAdd : %s", shouldAdd) end
             return shouldAdd
         end
-        return false
+        return true
     end
+
     local checkCount = 1
+    local checkMax = 150
     for _, recipe in pairs(recipes) do -- Taken and modified from my recipeHandler in Arlmenarum System
+        if debugMode then sb.logInfo("checking recipes %s of %s", _, #recipes) end
         local recipePath = copy(recipe)
         local skip = false
-        if type(recipe) == "string" then 
+        if type(recipe) == "string" then
             if string.find(recipe, "/") then
                 recipe = root.assetJson(recipe)
             else
@@ -117,7 +131,7 @@ function filterRecipes(recipes, filters, noCategoryFilters, items) -- filter fro
         if add then 
             list[#list + 1] = recipe
         end
-        if checkCount == 150 then
+        if checkCount == checkMax then
             util.wait(0.025, function() 
                 sb.setLogMap("0|arlmUICraftPane|Base|Filter", "Recipe are being filtered pls wait : %s", checkCount)
             end)
@@ -129,7 +143,7 @@ function filterRecipes(recipes, filters, noCategoryFilters, items) -- filter fro
         sb.setLogMap("0|arlmUICraftPane|Base|Filter", "Recipe are being filtered pls wait : %s", checkCount)
     end
     sb.setLogMap("0|arlmUICraftPane|Base|Filter", "Finished filtering recipes in %ss", time)
-    --sb.logInfo("[arlmUICraftPane|Base|Filter] list : %s", list)
+    if debugMode then sb.logInfo("[arlmUICraftPane|Base|Filter] list : %s", list) end
     recipesCache(recipes, filters, noCategoryFilters, list)
     return list
 end

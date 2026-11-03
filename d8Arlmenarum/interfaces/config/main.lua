@@ -5,7 +5,7 @@ function init()
     
     local n = {
         paneHandler = {
-            openScriptPane = {}
+            openScriptPane = {},
             dismissScriptPane = {}
         }
     }

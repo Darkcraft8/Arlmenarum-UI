@@ -15,7 +15,7 @@ end
 function ArlmUI.initProperty()
     if shared.ArlmUI then -- oSB Based Env
         ArlmUI.property = shared.ArlmUI.playerProperty
-    else -- xSB Env
+    else -- not shared.ArlmUI Env
         ArlmUI.property = player.getProperty("Arlmenarum_UI")
     end
     if not ArlmUI.property then
@@ -60,6 +60,7 @@ function ArlmUI.update(dt)
         if boundPaneName then
             -- postInit handling
                 if not (ArlmUI.getProperty("paneHandler") or {paneHandler = {}}).postInitDone then
+                    if not world.entityExists(player.id()) then return end
                     world.sendEntityMessage(player.id(), "arlm_UI_openPaneCheck", boundPaneName)
                 end
             --
@@ -136,8 +137,9 @@ function ArlmUI.setClosed(paneName)
         }
     }
     n.paneHandler.openScriptPane[paneName] = false
-    n.paneHandler.dismissScriptPane[paneName] = false
+    n.paneHandler.dismissScriptPane[paneName] = true
     ArlmUI.setProperty(n)
+
     --shared.ArlmUI.playerProperty.paneHandler.openScriptPane[paneName] = false -- say if a pane is open
     --shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] = false -- say if a pane should dismiss itself
 
@@ -150,8 +152,9 @@ function ArlmUI.dismissPane(paneName) -- should something like this in a script 
             dismissScriptPane = {}
         }
     }
-    n.paneHandler.dismissScriptPane[paneName] = false
+    n.paneHandler.dismissScriptPane[paneName] = true
     ArlmUI.setProperty(n)
+
     --shared.ArlmUI.playerProperty.paneHandler.dismissScriptPane[paneName] = false -- say if a pane should dismiss itself
 
     --player.setProperty("Arlmenarum_UI", shared.ArlmUI.playerProperty)
@@ -195,7 +198,14 @@ function ArlmUI.closePane(paneName, defaultValue)
     local paneCfg = ArlmUI.getPane(paneName, defaultValue)
     if not paneCfg then return end
     if not ArlmUI.getProperty("paneHandler").shouldOpen then return end
-    ArlmUI.getProperty("paneHandler").shouldOpen[paneName] = false -- allow pane to close themselves with a toggle...
+    
+    local n = {
+        paneHandler = {
+            shouldOpen = {}
+        }
+    }
+    n.paneHandler.shouldOpen[paneName] = false
+    ArlmUI.setProperty(n) -- allow pane to close themselves with a toggle...
     --player.setProperty("Arlmenarum_UI", shared.ArlmUI.playerProperty)
     --ArlmUI.setClosed(paneName) -- cause problem with some pane
     if paneCfg ~= "vanilla" then
@@ -217,7 +227,13 @@ function ArlmUI.togglePane(paneName, defaultValue, addToggler)
         if not ArlmUI.getProperty("paneHandler").shouldOpen[paneName] then
             if addToggler then
                 if paneCfg ~= "vanilla" then
-                    ArlmUI.getProperty("paneHandler").shouldOpen[paneName] = true
+                    local n = {
+                        paneHandler = {
+                            shouldOpen = {}
+                        }
+                    }
+                    n.paneHandler.shouldOpen[paneName] = true
+                    ArlmUI.setProperty(n)
                     --player.setProperty("Arlmenarum_UI", shared.ArlmUI.playerProperty)
                     
                     paneCfg.boundPaneName = paneName
@@ -241,7 +257,13 @@ function ArlmUI.togglePane(paneName, defaultValue, addToggler)
                 ArlmUI.openPane(paneName, defaultValue)
             end
         else
-            ArlmUI.getProperty("paneHandler").shouldOpen[paneName] = false
+            local n = {
+                paneHandler = {
+                    shouldOpen = {}
+                }
+            }
+            n.paneHandler.shouldOpen[paneName] = false
+            ArlmUI.setProperty(n)
             --player.setProperty("Arlmenarum_UI", shared.ArlmUI.playerProperty)
         end
     else

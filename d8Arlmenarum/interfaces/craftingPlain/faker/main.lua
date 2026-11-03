@@ -174,7 +174,8 @@
 	end
 	tbSpinCount = function(widgetName) end
 	tbSpinCountUpdate = function(widgetName)
-		local max = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
+		local max = 0
+		if curRecipe then max = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin()) end
 		widget.setButtonEnabled("btnCraft", true)
 		if getSpinCount() <= 0 then
 			widget.setText("tbSpinCount", "x" .. 1)
@@ -345,7 +346,13 @@
 				if type(s) == "string" then sb.logInfo("status : %s", s) end
 			else
 				recipes = r
-				widget.setText("prepareRecipes_lbl", config.getParameter("populatingListLbl", "POPULATING LIST PLS WAIT"))
+				local text = config.getParameter("populatingListLbl", "POPULATING LIST PLS WAIT")
+				if type(text) ~= "string" then 
+					sb.logInfo("populatingListLbl error : %s", text)
+					widget.setText("prepareRecipes_lbl", "POPULATING LIST PLS WAIT")
+				else
+					widget.setText("prepareRecipes_lbl", text)
+				end
 				populateList()
 			end
 		end
@@ -392,12 +399,17 @@
 	prepareRecipes = function(recipes, filters, noCategoryFilters)
 		prepareCrafting()
 		coRecipePrepare = coroutine.create(filterRecipes)
+		local text = config.getParameter("preparingRecipeLbl", "PREPARING RECIPES PLS WAIT")
+		if type(text) ~= "string" then 
+			sb.logInfo("preparingRecipeLbl error : %s", text)
+			text = "PREPARING RECIPES PLS WAIT"
+		end
 		local lblWidget = {
             type = "label",
             position = {100, 10},
             hAnchor = "mid",
             vAnchor = "mid",
-			value = config.getParameter("preparingRecipeLbl", "PREPARING RECIPES PLS WAIT"),
+			value = text,
             zlevel = 1
         }
 		local pos = widget.getPosition("scrollArea")
@@ -507,7 +519,7 @@
 				layout:resize(itemListPath, hiddenList, widgetList, true)
 				widget.setVisible(itemListPath, true)
 				updRecipeListCo = nil
-				recipeUpTimer = 0.5
+				recipeUpTimer = 0.25
 			end)
 		else
 			if coroutine.status(updRecipeListCo) ~= "dead" then

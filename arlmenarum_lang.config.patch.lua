@@ -39,6 +39,11 @@ function versionFetch(data)
       if data[metaData.name.."_version"] then
         data[metaData.name.."_version"] = tostring(metaData.version)
       end
+      if metaData.name == "xSBassets" then
+        if data["opensb_base".."_version"] then
+          data["opensb_base".."_version"] = tostring(metaData.version)
+        end
+      end
     end
   end
 end

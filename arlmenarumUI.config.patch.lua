@@ -1,8 +1,10 @@
 function patch(data)
   randCreditsInjector(data)
+  if xsb then -- xsb env cause the save and quit btn to not work
+    data.escapeBtn.exit = nil
+  end
   return data
 end
-
 
 function randCreditsInjector(data)
   local maxRandCredits = data.maxRandCredits or 5

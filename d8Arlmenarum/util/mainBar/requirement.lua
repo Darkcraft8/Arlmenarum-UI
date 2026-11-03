@@ -42,10 +42,12 @@ require "/scripts/vec2.lua"
 
         if (celestial.skyFlyingType() == "none") then
             local asteroid = getAsteroid()
-            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation %s", shipLocation)
-            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] %s", shipLocation[1])
-            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] == coordinate %s", shipLocation[1] == "coordinate")
-            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] == object %s", shipLocation[1] == "object")
+            if logMap then
+                logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation %s", shipLocation)
+                logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] %s", shipLocation[1])
+                logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] == coordinate %s", shipLocation[1] == "coordinate")
+                logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "shipLocation[1] == object %s", shipLocation[1] == "object")
+            end
             if (shipLocation[1] == "coordinate") then
                 return true
             elseif (shipLocation[1] == "object") then
@@ -69,9 +71,9 @@ require "/scripts/vec2.lua"
         local curSystem = celestial.currentSystem()
         local curShipLoc = celestial.shipLocation()
         
-        logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "curSystem %s", curSystem)
+        if logMap then logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "curSystem %s", curSystem) end
         if compare(prevSystem, curSystem or {}) and compare(prevShipLoc, curShipLoc or {}) then 
-            logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "%s", prevBDR)
+            if logMap then logMap.func:queue(1, "ArlmUI | Mainbar canBeamDown", "%s", prevBDR) end
             if deploy then
                 return prevDDR
             else
@@ -124,7 +126,7 @@ require "/scripts/vec2.lua"
                 return true, mustConfirmExit -- also get given as secondary output
             elseif beamUp == "Surface" or beamUp == nil and ((world.type() ~= "unknown") and (world.type() ~= "asteroids")) then
                 local playerPos = world.entityMouthPosition(player.id())
-                logMap.func:queue(1, "ArlmUI | Mainbar canBeamUp", "playerMouthPos %s, inSurfaceLayer %s, tile Ins't Occupied %s, type %s", playerPos, world.inSurfaceLayer(playerPos), not world.tileIsOccupied(playerPos, false, false), world.type())
+                if logMap then logMap.func:queue(1, "ArlmUI | Mainbar canBeamUp", "playerMouthPos %s, inSurfaceLayer %s, tile Ins't Occupied %s, type %s", playerPos, world.inSurfaceLayer(playerPos), not world.tileIsOccupied(playerPos, false, false), world.type()) end
                 return (not world.underground(playerPos) and not world.tileIsOccupied(playerPos, false, false))
             else
                 return true

@@ -73,8 +73,13 @@ toggler = {
                     end)
                     coroutine.resume(toggler.data.reOpenCoroutine, paneName)
                 end
+                
                 local n = ArlmUI.getProperty("paneHandler")
-                n.paneHandler = {}
+                n.paneHandler = {
+                    shouldOpen = {},
+                    openScriptPane = {},
+                    dismissScriptPane = {}
+                }
                 n.paneHandler.shouldOpen[paneName] = false
                 n.paneHandler.openScriptPane[paneName] = false
                 n.paneHandler.dismissScriptPane[paneName] = true

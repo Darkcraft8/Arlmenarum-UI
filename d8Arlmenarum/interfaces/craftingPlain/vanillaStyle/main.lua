@@ -13,13 +13,8 @@ require "/scripts/poly.lua"
 
     Currently Known Issues :
     - Sometime the pane will refuse to scan object after they where unloaded
-    - The Pane Can Sometime Re-Open itself after reloading/changing world
-       could be a result of the old pane handler toggling system, need testing to see if it still present with the new one,
-       this seem to stem from the postInit, might need to add a delay before it get called upon so that pane can tell the handler 
-         that they are open
     - Depending on an unknown factor, the pane may chose to not register valid crafting station
-    - 
-    Profession Crafting Station From RPG Growth get registered even when the player isn't the correct profession
+    - Profession Crafting Station From RPG Growth get registered even when the player isn't the correct profession
 ]]
 local additionLimit = 20
 local additionCount = 0
@@ -78,11 +73,11 @@ local function getshortdescription(item)
 end
 local makeIdentifier = function(recipe)
     local id = ""
-    id = id .. "I" .. tostring(#(recipe.input or {}))
-    if #(recipe.input or {}) > 0 then
+    id = id .. "I" .. tostring(util.tableSize(recipe.input or {}))
+    if util.tableSize(recipe.input or {}) > 0 then
         id = id .. (getshortdescription(recipe.input[1]) or arlm_recipeFunc.itemName(recipe.input[1]))
     end
-    id = id .. "IC" .. tostring(#(recipe.currencyInputs or {}))
+    id = id .. "IC" .. tostring(util.tableSize(recipe.currencyInputs or {}))
     id = id .. "O" .. (getshortdescription(recipe.output) or arlm_recipeFunc.itemName(recipe.output))
     return id
 end
@@ -183,7 +178,255 @@ function init() -- happen before displayed
     paneSize = paneSize or pane.getSize()
     panePose = panePose or pane.getPosition()
     if isNegativeCord(panePose) then panePose = {0,0} end
-    
+    addUpdState("running", function(dt)
+        if initTimer > 0 then initTimer = initTimer - 1 else
+            if paneCfgs.useNearbyStation then objectQuery(dt) end
+        end
+        for index, cfg in pairs(objectSourceWidget) do
+            if player.uniqueId() ~= cfg.entityId then 
+            if not world.entityExists(cfg.entityId) then
+                removeSource(cfg)
+            else -- dist based removal... somewhat buggy
+                if not true then -- simple bool toggle to disable when not working on it
+                --[[
+                    Current issue(s) :
+                    - for some reason sometime the object is added two time if the player move around too quickly
+                ]]
+                local objects = objectsInInteractionRange()
+                local remove = true
+                for _, e in pairs(objects or {}) do 
+                    if e == cfg.entityId then
+                    remove = false
+                    end
+                end
+
+                if remove then
+                    if not adminMode then
+                    removeSource(cfg)
+                    end
+                end
+                end
+            end
+            end
+        end
+
+        if nextSourceData then
+            if coroutine.status(nextSourceData) ~= "dead" then
+            local status, error = coroutine.resume(nextSourceData)
+            if error then 
+                local success = pcall(sb.logError, "%s, %s, %s, %s, %s", (status), pcall(sb.print, error))
+                if success then stateWidgetText = sb.print(error) else stateWidgetText = "Unprintable Error" end
+            end
+            return
+            end
+        end
+        if coPopulateList then 
+            if coroutine.status(coPopulateList) ~= "dead" then
+            local status, error = coroutine.resume(coPopulateList)
+            if error then 
+                pcall(sb.logError, "%s, %s", (status), sb.print(error))
+                stateWidgetText = sb.print(error)
+            end
+            return
+            end
+        end
+        
+        if not doExit then
+            local effList = copy(listPath)
+            if paneCfgs.useSmallIcon then
+            effList = copy(listSmollPath)
+            end
+            adminMode = player.isAdmin() or overrideAdmin
+            --sb.setLogMap("1| crafting pane", "(curSearch ~= prevSearch) %s, (adminMode ~= admin) %s", (curSearch ~= prevSearch), (adminMode ~= admin))
+            if materialTimer <= 0 then
+            local hiddenOffset = 0
+            if (not adminMode) or ( (curSearch ~= prevSearch) or (adminMode ~= admin)) then
+                if (adminMode ~= admin) then
+                populateSource()
+                populateList(nil, effList)
+                end
+
+                if (adminMode ~= admin) or (curSearch ~= prevSearch) or (effList ~= prevEffList) or (prevFilterHaveMaterials ~= filterHaveMaterials) then
+                upRecipeIndex = 0
+                hideList = {}
+                prevEffList = copy(effList)
+                prevFilterHaveMaterials = copy(filterHaveMaterials)
+                end
+                
+                local listContent = recipeWidgetList or {}
+                local maxExec = 20
+                if util.tableSize(listContent) > 0 then
+                for curIndex = 1, util.tableSize(listContent) do
+                    if curIndex >= (maxExec) then break end
+                    if upRecipeIndex == 0 then arlm_recipeFunc.resetPreviousItemCount() end
+                    --sb.logInfo("upRecipeIndex %s", 1 + upRecipeIndex)
+                    sb.setLogMap("1| craftPane currently checking", "recipe n°%s out of %s", tostring(1 + upRecipeIndex), util.tableSize(listContent))
+                    local recipeWidget = listContent[1 + upRecipeIndex]
+                    if not dataTempStorage[recipeWidget] then dataTempStorage[recipeWidget] = widget.getData(recipeWidget) end
+                    local data = dataTempStorage[recipeWidget]
+                    local canCraft = true
+                    if not adminMode then
+                    local _recipe = {
+                        input = itemRecipeList[data.identifier].input, 
+                        currencyInput = itemRecipeList[data.identifier].currencyInputs, 
+                        matchInputParameters = itemRecipeList[data.identifier].matchInputParameters
+                    }
+                    local canCraftNum = (arlm_recipeFunc.canCraft(_recipe, true, adminMode) or 0)
+                    if not (canCraftNum > 0) then
+                        canCraft = false
+                    end
+                    end
+
+                    local hasSearch = true
+                    if curSearch ~= "" then
+                    local removeColorCode = function(text)
+                        local pattern = "%b^;"
+                        while string.find(text, pattern) do 
+                        text = string.gsub(text, pattern, "")
+                        end
+                        return text
+                    end
+                    local item = recipeOutput[data.identifier]--widget.itemSlotItem(recipeWidget..".itemIcon")
+                    local itemConfig = itemConfigStorage[item.name]
+                    itemConfig.parameters = item.parameters
+                    local configParameter = function(search)
+                        if itemConfig.parameters[search] ~= nil then
+                        return itemConfig.parameters[search]
+                        else
+                        return itemConfig.config[search]
+                        end
+                    end
+                    --sb.logInfo("%s, %s", item.name, configParameter("shortdescription"))
+                    if not (string.find(string.lower(item.name), removeColorCode(string.lower(curSearch))) or string.find(string.lower(removeColorCode(configParameter("shortdescription"))), removeColorCode(string.lower(curSearch)))) then
+                        hasSearch = false
+                    end
+                    end
+                    if not data.identifier then
+                    local _recipe = {
+                        input = itemRecipeList[data.identifier].input, 
+                        currencyInput = itemRecipeList[data.identifier].currencyInputs, 
+                        matchInputParameters = itemRecipeList[data.identifier].matchInputParameters,
+                        output = recipeOutput[data.identifier]
+                    }
+                    sb.logInfo("making id during update for %s", _recipe) 
+                    data.identifier = makeIdentifier(_recipe) 
+                    end
+                    local identifier = data.identifier
+                    local checkQueue = function()
+                    if (inQueue[identifier] == nil) or inQueue[identifier] then
+                        local rpcDrawable = world.sendEntityMessage(player.id(), "ArlmUI_Crafting_Has", identifier)
+                        if rpcDrawable then
+                        if rpcDrawable:finished() then
+                            queued = rpcDrawable:result()
+                            if queued then
+                            inQueue[identifier] = true
+                            else
+                            inQueue[identifier] = false
+                            end
+                        end
+                        end
+                        sb.setLogMap("1| is the following queued ?", "%s, %s, %s", identifier, queued, os.time())
+                    end
+                    end
+                    checkQueue()
+
+                    local hide = false
+                    if filterHaveMaterials then
+                    if not canCraft then hide = true end
+                    end
+                    if inQueue[identifier] then
+                    hide = false
+                    hideList[recipeWidget] = false
+                    end -- we don't hide queued when it the material filter
+
+                    if not hasSearch then
+                    hide = true
+                    end
+
+                    if hide then
+                    hideList[recipeWidget] = true
+                    else
+                    hideList[recipeWidget] = false
+                    widget.setVisible(recipeWidget..".notcraftableoverlay", not canCraft)
+
+                    if inQueue[identifier] then
+                        widget.setVisible(recipeWidget..".backgroundQueue", true)
+                        widget.setVisible(recipeWidget..".background", false)
+                        widget.setVisible(recipeWidget..".notcraftableoverlay", false)
+                    else
+                        widget.setVisible(recipeWidget..".backgroundQueue", false)
+                        widget.setVisible(recipeWidget..".background", true)
+                        widget.setVisible(recipeWidget..".notcraftableoverlay", not canCraft)
+                    end
+                    end
+
+                    data.canCraft = canCraft
+                    widget.setData(recipeWidget, data)
+                    upRecipeIndex = ((upRecipeIndex or 0) + 1) % (util.tableSize(listContent))
+                end
+                end
+                layout:resize(effList, hideList, recipeWidgetList, true)
+                admin = adminMode
+                prevSearch = copy(curSearch)
+            end
+            materialTimer = 0.05
+            else
+            materialTimer = materialTimer - dt
+            end
+
+            if textboxTimer > 0 then
+            textboxTimer = textboxTimer - dt
+            elseif textboxTimer > -404 then
+            textboxTimer = -404
+            curSearch = widget.getText("textbox")
+            end
+
+            local select = widget.getListSelected(effList)
+            if select then
+            if not admin then
+                local checkQueue = function()
+                if (inQueue[curRecipeIdentifier] == nil) or inQueue[curRecipeIdentifier] then
+                    local rpcDrawable = world.sendEntityMessage(player.id(), "ArlmUI_Crafting_Has", curRecipeIdentifier)
+                    if rpcDrawable then
+                    if rpcDrawable:finished() then
+                        queued = rpcDrawable:result()
+                        if queued then
+                        inQueue[curRecipeIdentifier] = true
+                        else
+                        inQueue[curRecipeIdentifier] = false
+                        end
+                    end
+                    end
+                    sb.setLogMap("1 queued", "%s, %s, %s", curRecipeIdentifier, queued, os.time())
+                end
+                end
+                if (queueTimer or 0.25) > 0 then
+                queueTimer = (queueTimer or 0.25) - dt
+                else
+                queueTimer = 0.25
+                --checkQueue()
+                end
+                checkQueue()
+            end
+            if (prevInQueue ~= inQueue[curRecipeIdentifier]) or inQueue[curRecipeIdentifier] then
+                if inQueue[curRecipeIdentifier] then
+                if type(queued) == "table" then
+                    widget.setVisible("btnCraft", false)
+                    widget.setVisible("btnStopCraft", true)
+                    widget.setText("tbSpinCount", "x"..queued.time)
+                    widget.setItemSlotProgress("currentRecipeIcon", math.max(1 - queued.progress, 0))
+                end
+                else
+                widget.setVisible("btnCraft", true)
+                widget.setVisible("btnStopCraft", false)
+                widget.setItemSlotProgress("currentRecipeIcon", 1)
+                end
+                prevInQueue = copy(inQueue[curRecipeIdentifier])
+            end
+            end
+        end
+        end
+    )
     populateSource()
 end
 
@@ -208,7 +451,7 @@ function displayed() -- happen only when first displayed
     if cinematics then pane.setPosition({panePose[1], (panePose[2] + paneSize[2] + 50) * (-1)}) end
     catSimpleInfo = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/catSimpleInfo.json") or {}
     prepareCrafting()
-    updateList()
+    tempCo = coroutine.create(updateList)
     --ArlmUI_playerProperty.
     local playerSave = player.getProperty("ArlmUI_Crafting")
 
@@ -219,7 +462,6 @@ function displayed() -- happen only when first displayed
     end
 
     if adminMode then widget.setText("tbSpinCount", "x" .. 1) end
-    populateSource()
 end
 
 function updateList()
@@ -236,8 +478,9 @@ function updateList()
 			craftingStationDatabase.plain.icon = plainCraftingCFG.paneLayout.windowtitle.icon.file
 		end
 		
-        if #plainCraftingCFG.paneLayout.categories.buttons > 0 then
+        if util.tableSize(plainCraftingCFG.paneLayout.categories.buttons) > 0 then
             --craftingStationDatabase.plain.category = {}
+            local count = {0, 100}
             for _, catCfg in ipairs(plainCraftingCFG.paneLayout.categories.buttons) do
                 local simpleInfo = catSimpleInfo[catCfg.data.filter[1]] or {}
                 local newCategory = {
@@ -255,6 +498,13 @@ function updateList()
 				for _, filter in pairs(catCfg.data.filter or {}) do
 					table.insert(craftingStationDatabase.plain.category[1].filter, filter)
 				end
+
+                if count[1] < count[2] then
+                    count[1] = count[1] + 1
+                else
+                    count[1] = 0
+                    coroutine.yield()
+                end
             end
         else
             if plainCraftingCFG.requiresBlueprint ~= nil then
@@ -265,6 +515,7 @@ function updateList()
     -- All Crafting
         if craftingStationDatabase.all.populateAtRuntime and craftingStationDatabase.all.plain then -- will cause the script to crash if too many recipe group exist, only exist to debug groups and such
             local recipeList = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:byGroup")
+            local count = {0, 100}
             for group, recipe in pairs(recipeList or {}) do
                 local simpleInfo = catSimpleInfo[group] or {}
                 local newCategory = {
@@ -280,6 +531,12 @@ function updateList()
                     return a.filter[1] < b.filter[1]
                 end)
                 table.insert(craftingStationDatabase.all.filter, group)
+                if count[1] < count[2] then
+                    count[1] = count[1] + 1
+                else
+                    count[1] = 0
+                    coroutine.yield()
+                end
             end
         end
     --
@@ -296,8 +553,35 @@ end
         end
     end
 ]]
+updateState = "init"
+updateStates = {
+    init = function(dt)
+        if tempCo then
+            if coroutine.status(tempCo) ~= "dead" then
+                local status, error = coroutine.resume(tempCo)
+                if error then 
+                    pcall(sb.logError, "%s, %s", (status), sb.print(error))
+                    stateWidgetText = sb.print(error)
+                end
+                if coroutine.status(tempCo) == "dead" then
+                    tempCo = nil
+                end
+            end
+            return
+        end
+        updateState = "running"
+    end
+}
 
+function addUpdState(stateName, funcData) updateStates[stateName] = funcData end
+function shouldClose()
+    
+end
 function update(dt)
+    if ArlmUI.getProperty("paneHandler") then
+        local dismissRequested = ArlmUI.getProperty("paneHandler").dismissScriptPane[paneName]
+        if dismissRequested then pane.dismiss() return end
+    end
     ArlmUI.initProperty()
     -- postInit handling
         if not (ArlmUI.getProperty("paneHandler") or {paneHandler = {}}).postInitDone then
@@ -314,12 +598,10 @@ function update(dt)
     --
     if _update then _update(dt) end
     D8Tooltip:update(dt)
-    if not ArlmUI.getProperty("paneHandler") then return end
+    if not ArlmUI.getProperty("paneHandler") then pane.dismiss() return end
+    --sb.logInfo("paneHandler %s", ArlmUI.getProperty("paneHandler"))
     local shouldBeOpen = ArlmUI.getProperty("paneHandler").shouldOpen[paneName]
     local openScriptPane = ArlmUI.getProperty("paneHandler").openScriptPane[paneName]
-    local dismissRequested = ArlmUI.getProperty("paneHandler").dismissScriptPane[paneName]
-    
-    if dismissRequested or (not (shouldBeOpen and openScriptPane)) then pane.dismiss() end
     --sb.setLogMap("boundPaneName", "%s, shouldBeOpen %s", paneName, shouldBeOpen)
     if doExit ~= (not shouldBeOpen) then
         if not shouldBeOpen then
@@ -354,247 +636,10 @@ function update(dt)
             pane.setPosition(panePose)
         end
     end
-    --sb.setLogMap("paneCfgs", "%s", paneCfgs)
-    if initTimer > 0 then initTimer = initTimer - 1 else
-        if paneCfgs.useNearbyStation then objectQuery(dt) end
-    end
-    for index, cfg in pairs(objectSourceWidget) do
-        if player.uniqueId() ~= cfg.entityId then 
-            if not world.entityExists(cfg.entityId) then
-                removeSource(cfg)
-            else -- dist based removal... somewhat buggy
-                if not true then -- simple bool toggle to disable when not working on it
-                    --[[
-                        Current issue(s) :
-                        - for some reason sometime the object is added two time if the player move around too quickly
-                    ]]
-                    local objects = objectsInInteractionRange()
-                    local remove = true
-                    for _, e in pairs(objects or {}) do 
-                        if e == cfg.entityId then
-                            remove = false
-                        end
-                    end
-
-                    if remove then
-                        if not adminMode then
-                            removeSource(cfg)
-                        end
-                    end
-                end
-            end
-        end
+    if updateStates[updateState] then updateStates[updateState](dt) else 
+        sb.setLogMap("-404 : ArlmUI Prox Craft", "updateState %s doesn't exist", updateState)
     end
 
-    if nextSourceData then
-        if coroutine.status(nextSourceData) ~= "dead" then
-            local status, error = coroutine.resume(nextSourceData)
-            if error then pcall(sb.logError, "%s, %s", (status), sb.print(error)) end
-			return
-        end
-    end
-	if coPopulateList then 
-		if coroutine.status(coPopulateList) ~= "dead" then
-            local status, error = coroutine.resume(coPopulateList)
-            if error then pcall(sb.logError, "%s, %s", (status), sb.print(error)) end
-			return
-		end
-    end
-	
-    if not doExit then
-        local effList = copy(listPath)
-        if paneCfgs.useSmallIcon then
-            effList = copy(listSmollPath)
-        end
-        adminMode = player.isAdmin() or overrideAdmin
-        --sb.setLogMap("1| crafting pane", "(curSearch ~= prevSearch) %s, (adminMode ~= admin) %s", (curSearch ~= prevSearch), (adminMode ~= admin))
-        if materialTimer <= 0 then
-            local hiddenOffset = 0
-            if (not adminMode) or ( (curSearch ~= prevSearch) or (adminMode ~= admin)) then
-                if (adminMode ~= admin) then
-                    populateSource()
-                    populateList(nil, effList)
-                end
-
-                if (adminMode ~= admin) or (curSearch ~= prevSearch) or (effList ~= prevEffList) or (prevFilterHaveMaterials ~= filterHaveMaterials) then
-                    upRecipeIndex = 0
-                    hideList = {}
-                    prevEffList = copy(effList)
-                    prevFilterHaveMaterials = copy(filterHaveMaterials)
-                end
-                
-                local listContent = recipeWidgetList or {}
-                local maxExec = 20
-                if #listContent > 0 then
-                    for curIndex = 1, #listContent do
-                        if curIndex >= (maxExec) then break end
-                        if upRecipeIndex == 0 then arlm_recipeFunc.resetPreviousItemCount() end
-                        --sb.logInfo("upRecipeIndex %s", 1 + upRecipeIndex)
-                        sb.setLogMap("1| craftPane currently checking", "recipe n°%s out of %s", tostring(1 + upRecipeIndex), #listContent)
-                        local recipeWidget = listContent[1 + upRecipeIndex]
-                        if not dataTempStorage[recipeWidget] then dataTempStorage[recipeWidget] = widget.getData(recipeWidget) end
-                        local data = dataTempStorage[recipeWidget]
-                        local canCraft = true
-                        if not adminMode then
-                            local _recipe = {
-                                input = itemRecipeList[data.identifier].input, 
-                                currencyInput = itemRecipeList[data.identifier].currencyInputs, 
-                                matchInputParameters = itemRecipeList[data.identifier].matchInputParameters
-                            }
-                            local canCraftNum = (arlm_recipeFunc.canCraft(_recipe, true, adminMode) or 0)
-                            if not (canCraftNum > 0) then
-                                canCraft = false
-                            end
-                        end
-
-                        local hasSearch = true
-                        if curSearch ~= "" then
-                            local removeColorCode = function(text)
-                                local pattern = "%b^;"
-                                while string.find(text, pattern) do 
-                                    text = string.gsub(text, pattern, "")
-                                end
-                                return text
-                            end
-                            local item = recipeOutput[data.identifier]--widget.itemSlotItem(recipeWidget..".itemIcon")
-                            local itemConfig = itemConfigStorage[item.name]
-                            itemConfig.parameters = item.parameters
-                            local configParameter = function(search)
-                                if itemConfig.parameters[search] ~= nil then
-                                    return itemConfig.parameters[search]
-                                else
-                                    return itemConfig.config[search]
-                                end
-                            end
-                            --sb.logInfo("%s, %s", item.name, configParameter("shortdescription"))
-                            if not (string.find(string.lower(item.name), removeColorCode(string.lower(curSearch))) or string.find(string.lower(removeColorCode(configParameter("shortdescription"))), removeColorCode(string.lower(curSearch)))) then
-                                hasSearch = false
-                            end
-                        end
-                        if not data.identifier then
-                            local _recipe = {
-                                input = itemRecipeList[data.identifier].input, 
-                                currencyInput = itemRecipeList[data.identifier].currencyInputs, 
-                                matchInputParameters = itemRecipeList[data.identifier].matchInputParameters,
-                                output = recipeOutput[data.identifier]
-                            }
-                            sb.logInfo("making id during update for %s", _recipe) 
-                            data.identifier = makeIdentifier(_recipe) 
-                        end
-                        local identifier = data.identifier
-                        local checkQueue = function()
-                            if (inQueue[identifier] == nil) or inQueue[identifier] then
-                                local rpcDrawable = world.sendEntityMessage(player.id(), "ArlmUI_Crafting_Has", identifier)
-                                if rpcDrawable then
-                                    if rpcDrawable:finished() then
-                                        queued = rpcDrawable:result()
-                                        if queued then
-                                            inQueue[identifier] = true
-                                        else
-                                            inQueue[identifier] = false
-                                        end
-                                    end
-                                end
-                                sb.setLogMap("1| is the following queued ?", "%s, %s, %s", identifier, queued, os.time())
-                            end
-                        end
-                        checkQueue()
-
-                        local hide = false
-                        if filterHaveMaterials then
-                            if not canCraft then hide = true end
-                        end
-                        if inQueue[identifier] then
-                            hide = false
-                            hideList[recipeWidget] = false
-                        end -- we don't hide queued when it the material filter
-
-                        if not hasSearch then
-                            hide = true
-                        end
-
-                        if hide then
-                            hideList[recipeWidget] = true
-                        else
-                            hideList[recipeWidget] = false
-                            widget.setVisible(recipeWidget..".notcraftableoverlay", not canCraft)
-
-                            if inQueue[identifier] then
-                                widget.setVisible(recipeWidget..".backgroundQueue", true)
-                                widget.setVisible(recipeWidget..".background", false)
-                                widget.setVisible(recipeWidget..".notcraftableoverlay", false)
-                            else
-                                widget.setVisible(recipeWidget..".backgroundQueue", false)
-                                widget.setVisible(recipeWidget..".background", true)
-                                widget.setVisible(recipeWidget..".notcraftableoverlay", not canCraft)
-                            end
-                        end
-
-                        data.canCraft = canCraft
-                        widget.setData(recipeWidget, data)
-                        upRecipeIndex = ((upRecipeIndex or 0) + 1) % (#listContent)
-                    end
-                end
-                layout:resize(effList, hideList, recipeWidgetList, true)
-                admin = adminMode
-                prevSearch = copy(curSearch)
-            end
-            materialTimer = 0.05
-        else
-            materialTimer = materialTimer - dt
-        end
-
-        if textboxTimer > 0 then
-            textboxTimer = textboxTimer - dt
-        elseif textboxTimer > -404 then
-            textboxTimer = -404
-            curSearch = widget.getText("textbox")
-        end
-
-        local select = widget.getListSelected(effList)
-        if select then
-            if not admin then
-                local checkQueue = function()
-                    if (inQueue[curRecipeIdentifier] == nil) or inQueue[curRecipeIdentifier] then
-                        local rpcDrawable = world.sendEntityMessage(player.id(), "ArlmUI_Crafting_Has", curRecipeIdentifier)
-                        if rpcDrawable then
-                            if rpcDrawable:finished() then
-                                queued = rpcDrawable:result()
-                                if queued then
-                                    inQueue[curRecipeIdentifier] = true
-                                else
-                                    inQueue[curRecipeIdentifier] = false
-                                end
-                            end
-                        end
-                        sb.setLogMap("1 queued", "%s, %s, %s", curRecipeIdentifier, queued, os.time())
-                    end
-                end
-                if (queueTimer or 0.25) > 0 then
-                    queueTimer = (queueTimer or 0.25) - dt
-                else
-                    queueTimer = 0.25
-                    --checkQueue()
-                end
-                checkQueue()
-            end
-            if (prevInQueue ~= inQueue[curRecipeIdentifier]) or inQueue[curRecipeIdentifier] then
-                if inQueue[curRecipeIdentifier] then
-                    if type(queued) == "table" then
-                        widget.setVisible("btnCraft", false)
-                        widget.setVisible("btnStopCraft", true)
-                        widget.setText("tbSpinCount", "x"..queued.time)
-                        widget.setItemSlotProgress("currentRecipeIcon", math.max(1 - queued.progress, 0))
-                    end
-                else
-                    widget.setVisible("btnCraft", true)
-                    widget.setVisible("btnStopCraft", false)
-                    widget.setItemSlotProgress("currentRecipeIcon", 1)
-                end
-                prevInQueue = copy(inQueue[curRecipeIdentifier])
-            end
-        end
-    end
 end
 
 function dismissed()
@@ -624,7 +669,7 @@ end
 
 function uninit()
     sb.logInfo("uninit called")
-    if ArlmUI.setProperty("paneHandler").dismissScriptPane[paneName] or (not ArlmUI.setProperty("paneHandler").shouldOpen[paneName]) then
+    if ArlmUI.getProperty("paneHandler").dismissScriptPane[paneName] or (not ArlmUI.getProperty("paneHandler").shouldOpen[paneName]) then
         pane.dismiss()
     end
     D8Tooltip:uninit()
@@ -733,13 +778,14 @@ function addSource(catName, catCfg, isPlain)
     if isPlain then
         catCfg.catName = catName
     end
+    
     widget.setData(path, catCfg)
     if not isPlain then 
         local objectParam = world.getObjectParameter(catCfg.entityId, "")
         local path = objectParam.objectName .. objectParam.shortdescription .. objectParam.description .. (objectParam.owner or "")
-        table.insert(objectSourceWidget, {path = path, entityId = catCfg.entityId, index = #objectSourceWidget + 1, widgetId = id} )
+        table.insert(objectSourceWidget, {path = path, entityId = catCfg.entityId, index = util.tableSize(objectSourceWidget) + 1, widgetId = id} )
     else 
-        table.insert(objectSourceWidget, {path = path, entityId = player.uniqueId(), catName = catName, index = #objectSourceWidget + 1, widgetId = id, items = catCfg.items} )
+        table.insert(objectSourceWidget, {path = path, entityId = player.uniqueId(), catName = catName, index = util.tableSize(objectSourceWidget) + 1, widgetId = id, items = catCfg.items} )
     end
     return id
 end
@@ -814,7 +860,7 @@ end
                             entityId = objectId
                         }
                         local addFilterToAll = function(filters)
-                            for i = 1, #filters do
+                            for i = 1, util.tableSize(filters) do
                                 local filter = filters[i]
                                 local add = true
                                 for _, filterB in ipairs(newSource.category[1].filter) do 
@@ -919,7 +965,7 @@ end
                             local addRecipes = function(items, category)
                                 if not newSource.recipes then newSource.recipes = {} end
                                 for i, item in ipairs(items) do
-                                    newSource.recipes[#newSource.recipes + 1] = generateRecipe(item, category)
+                                    newSource.recipes[util.tableSize(newSource.recipes) + 1] = generateRecipe(item, category)
                                 end
                             end
                             local storeInventory = world.getObjectParameter(objectId, "storeInventory")
@@ -927,11 +973,11 @@ end
                             addRecipes(storeInventory.furniture, "furniture")
                             
                             local rotationTime = world.getObjectParameter(objectId, "rotationTime")
-                            local featureCycle = math.floor(os.time() / (rotationTime * #storeInventory.featured))
+                            local featureCycle = math.floor(os.time() / (rotationTime * util.tableSize(storeInventory.featured)))
                             math.randomseed(featureCycle)
                             shuffle(storeInventory.featured)
                             math.randomseed(util.seedTime())
-                            local currentFeature = math.floor(os.time() / rotationTime) % #storeInventory.featured + 1
+                            local currentFeature = math.floor(os.time() / rotationTime) % util.tableSize(storeInventory.featured) + 1
                             addRecipes(storeInventory.featured[currentFeature], "featured")
 
                         end
@@ -989,7 +1035,7 @@ end
                         end
                         
                         --sb.logInfo("interactData %s, iConfig %s", sb.printJson(interactData), sb.printJson(iConfig))
-                        for i = 1, #newSource.category do 
+                        for i = 1, util.tableSize(newSource.category) do 
                             newSource.category[i].parentId = objectId
                             newSource.category[i].requiresBlueprint = _requiresBlueprint
                             if newSource.category[i].requiresBlueprint == nil then
@@ -1001,7 +1047,7 @@ end
                         end
                         newSource.description = "^gray;" .. newSource.description
 
-                        if not (#newSource.category > 1) then
+                        if not (util.tableSize(newSource.category) > 1) then
                             newSource.noCategoryFilters = true
                         end
 						
@@ -1071,7 +1117,7 @@ end
                 end
             end
         end
-        if #objects > 0 then
+        if util.tableSize(objects) > 0 then
             return objects
         else
             return nil
@@ -1080,7 +1126,6 @@ end
 --
 
 -- source select
-    local categoryRecipes = {}
     function sauceSelected()
         local select = widget.getListSelected(sourceListPath)
 
@@ -1094,6 +1139,7 @@ end
 
     function prepareSource(_data, _select) -- coroutine
         local data, select = copy(_data), copy(_select)
+        local categoryRecipes = {}
         widget.setVisible(catListPath, false)
         widget.setVisible(listPath, false)
         widget.setVisible(listSmollPath, false)
@@ -1101,16 +1147,23 @@ end
         coroutine.yield()
         --sb.logInfo("data %s", data)
         widget.clearListItems(catListPath)
-        --sb.logInfo("sauceSelected filter %s, group %s", data.filter, data.group)
-        if data.categoryRecipes then
+        if debugMode then 
+            sb.logInfo("sauceSelected filter %s, group %s", data.filter, data.group)
+
+            sb.logInfo("categoryRecipes %s", categoryRecipes)
+            sb.logInfo("data.shortdescription %s", data.shortdescription)
+            sb.logInfo("data.categoryRecipes %s", data.categoryRecipes)
+        end
+
+        if util.tableSize(data.categoryRecipes or {}) > 0 then
             categoryRecipes = data.categoryRecipes
-        elseif data.filter or data.group then 
+        elseif (data.filter or data.group) then
             categoryRecipes = prepareList(recipeList, data.filter or data.group)
         else
             categoryRecipes = recipeList
         end
             
-        --sb.logInfo("data %s", sb.printJson(data))
+        if debugMode then sb.logInfo("data %s", sb.printJson(data)) end
         
         if data.recipes then
             if data.addRecipes then 
@@ -1118,18 +1171,18 @@ end
                     table.insert(categoryRecipes, recipe)
                 end
             else
-                --sb.logInfo("data.recipes num %s", #data.recipes)
+                if debugMode then sb.logInfo("data.recipes num %s", util.tableSize(data.recipes)) end
                 categoryRecipes = data.recipes
             end
         end
 
         local first = nil
-        stateWidgetText = "Sources : Populating"
-        for _, catCfg in ipairs(data.category or {}) do
+        for _, catCfg in pairs(data.category or {}) do
             local id = widget.addListItem(catListPath)
             local path = catListPath .. "." .. id
             local tooltip = catCfg.shortdescription
             local icon = catCfg.icon or "/assetmissing.png"
+            stateWidgetText = string.format("Sources : Populating\n%s : %s", _, catCfg.shortdescription)
 
             widget.setImage(path .. ".icon", icon)
             catCfg.tooltipText = (catCfg.shortdescription or "")
@@ -1140,13 +1193,12 @@ end
             catCfg.noCategoryFilters = data.noCategoryFilters
             catCfg.plain = data.plain
             catCfg.catName = data.catName
-            catCfg.parentId = data.parentId
-            catCfg._recipe = catCfg._recipe or prepareList(categoryRecipes, catCfg.filter or catCfg.group, catCfg.noCategoryFilters, data.items or catCfg.items)
+            catCfg._recipe = ((util.tableSize(catCfg._recipe or {}) > 0) and catCfg._recipe) or prepareList(catCfg.recipes or categoryRecipes, catCfg.filter or catCfg.group, catCfg.noCategoryFilters or false, data.items or catCfg.items)
             catCfg.admin = data.admin
-                
+            if debugMode then sb.logInfo("catCfg._recipe %s, categoryRecipes %s, catCfg.recipes %s", util.tableSize(catCfg._recipe), util.tableSize(categoryRecipes or {}), not (not catCfg.recipes)) end
             widget.setData(path, catCfg)
             if not first then first = id end
-            util.wait(0.1)
+            util.wait(0.05)
         end
         widget.setListSelected(catListPath, first)
         widget.setVisible(catListPath, true)
@@ -1192,7 +1244,7 @@ end
     function prepareList(recipes, filters, noCategoryFilters, items)
         local list = filterRecipes(recipes, filters, noCategoryFilters, items)
         -- if im not wrong the game does an "any" search when it come to filters meaning that only one filter need to be correct for the recipes to appear
-        --sb.logInfo("list %s", #list)
+        --sb.logInfo("list %s", util.tableSize(list))
         if not list then
             --sb.logInfo("filter returned nil!!!")
             return {}

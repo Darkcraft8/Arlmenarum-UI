@@ -7,12 +7,17 @@ function init()
     if shared.ArlmUI then
         shared.ArlmUI.ArlmUI_customEscapeOpen = true
     end
+    if not ArlmUI then require "/d8Arlmenarum/interfaces/config.lua" end
     player.setProperty("ArlmUI_customEscapeOpen", true)
     populateBtn()
 end
 
 function update(dt)
-    if not shared.ArlmUI.ArlmUI_customEscapeOpen then pane.dismiss() end
+    if shared.ArlmUI then
+        if not shared.ArlmUI.ArlmUI_customEscapeOpen then pane.dismiss() end
+    else
+        if not player.getProperty("ArlmUI_customEscapeOpen") then pane.dismiss() end
+    end
     ArlmUI.update(dt)
 
     local childAt = widget.getChildAt(self.mousePosition or {0, 0})

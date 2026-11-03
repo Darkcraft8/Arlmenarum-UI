@@ -81,6 +81,7 @@ require "/d8Arlmenarum/player/paneHandler/component/toggler.lua"
         cfg = root.assetJson("/d8Arlmenarum/player/paneHandler/config.json")
 
         propertyPrepare()
+        if not ArlmUI then require("/d8Arlmenarum/interfaces/config.lua") end
         if ArlmUI.init then ArlmUI.init() end
         devMode = cfg.devMode or false
 
