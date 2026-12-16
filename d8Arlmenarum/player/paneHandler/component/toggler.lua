@@ -39,7 +39,7 @@ toggler = {
     end,
 
     init = function()
-        sb.logInfo("[Arlmenarum | UI] : Toggler Initialising")
+        sb.logInfo("[Arlmenarum | UI]: Toggler Initialising")
 
         message.setHandler("arlm_UI_openPaneCheck", function(messageName, isLocal, paneName)
             if isLocal then
@@ -111,8 +111,8 @@ toggler = {
     end,
 
     postInit = function()
-        sb.logInfo("[Arlmenarum | UI] : Toggler Post-Initialising")
-        --sb.logInfo("[Arlmenarum | UI] : Toggler Already Open Pane : %s", toggler.data.postInit.paneOpen)
+        sb.logInfo("[Arlmenarum | UI]: Toggler Post-Initialising")
+        --sb.logInfo("[Arlmenarum | UI]: Toggler Already Open Pane : %s", toggler.data.postInit.paneOpen)
         --sb.logInfo("shared %s", shared)
         --sb.logInfo("shared.ArlmUI %s", sb.printJson(shared.ArlmUI, 1))
         

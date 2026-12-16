@@ -63,13 +63,13 @@ require "/d8Arlmenarum/player/paneHandler/component/toggler.lua"
                 if not funcStatus then
                     if not errorSent[funcPath] then 
                         errorSent[funcPath] = true
-                        sb.logError("[Arlmenarum | UI | propertyPrepare] : %s", funcMessage) 
+                        sb.logError("[Arlmenarum | UI]: propertyPrepare -> %s", funcMessage) 
                     end
                 end
             else 
                 if not errorSent[funcPath] then 
                     errorSent[funcPath] = true
-                    sb.logError("couldn't find callback %s", funcPath) 
+                    sb.logError("[Arlmenarum | UI]: couldn't find callback %s", funcPath) 
                 end
             end
         end

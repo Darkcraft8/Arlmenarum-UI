@@ -1,4 +1,10 @@
 -- Lua Based Recreation of the Crafting Pane
+--[[ Quality of Life Features
+ - the spinner can go up to 9999 even when the players don't have enough materials because...
+ - the crafting btn has been update to show how many ingredient will be used in total and the total output of item
+	it will disable itself if the players don't have enough ingredient
+ - crafting progress is no longer stopped when looking at other recipes
+]]
 
 --- NOT FINISHED | WORK IN PROGRESS Here Be Dragons!!! ---
 -- Required
@@ -51,7 +57,6 @@
 			
 			local data = widget.getSelectedData("categories") or {}
 			filters = data.filter or {}
-			
 		end,
 
 		update = function(dt)
@@ -60,6 +65,10 @@
 				if progress.count <= 0 then 
 					progress = {}
 					widget.setItemSlotProgress("currentRecipeIcon", 1)
+					if selectedItemDescriptor then
+						widget.setItemSlotItem("currentRecipeIcon", selectedItemDescriptor)
+						selectedItemDescriptor = nil
+					end
 					return
 				end
 
@@ -73,10 +82,7 @@
 						progress.percent = 0
 						spinCount.down()
 					else
-						progress = {}
-						widget.setItemSlotProgress("currentRecipeIcon", 1)
-						widget.setVisible("btnStopCraft", false)
-						widget.setVisible("btnCraft", true)
+						btnStopCraft()
 					end
 				end
 			end
@@ -209,6 +215,9 @@
 		widget.setItemSlotProgress("currentRecipeIcon", 1)
 		widget.setVisible("btnStopCraft", true)
 		widget.setVisible("btnCraft", false)
+		
+		widget.setButtonEnabled("spinCount.up", false)
+		widget.setButtonEnabled("spinCount.down", false)
 	end
 
 	btnStopCraft = function(widgetName, data)
@@ -216,6 +225,14 @@
 		widget.setItemSlotProgress("currentRecipeIcon", 1)
 		widget.setVisible("btnStopCraft", false)
 		widget.setVisible("btnCraft", true)
+
+		widget.setButtonEnabled("spinCount.up", true)
+		widget.setButtonEnabled("spinCount.down", true)
+		
+		if selectedItemDescriptor then
+			widget.setItemSlotItem("currentRecipeIcon", selectedItemDescriptor)
+			selectedItemDescriptor = nil
+		end
 	end
 
 	btnFilterHaveMaterials = function(widgetName)
@@ -234,15 +251,17 @@
 	itemList = function(widgetName)
 		local selected = widget.getListSelected(itemListPath)
 		local reset = function()	
-			widget.setItemSlotItem("currentRecipeIcon", nil)
-			widget.setVisible("currentRecipeIcon", false)
+			if not progress.duration then
+				widget.setItemSlotItem("currentRecipeIcon", nil)
+				widget.setVisible("currentRecipeIcon", false)
+
+				widget.setButtonEnabled("spinCount.up", true)
+				widget.setButtonEnabled("spinCount.down", true)
+			end
 			pcall(clearCraftDescription, "description")
 			curRecipe = nil
 			widget.setData("btnCraft", {})
 			widget.setButtonEnabled("btnCraft", false)
-
-			widget.setButtonEnabled("spinCount.up", true)
-			widget.setButtonEnabled("spinCount.down", true)
 		end
 		if selected then
 			reset()
@@ -250,7 +269,7 @@
 			local itemDescriptor = data.output
 			if itemDescriptor then
 				pcall(populateCraftDescription, "description", itemDescriptor)
-				widget.setItemSlotItem("currentRecipeIcon", itemDescriptor)
+				if not progress.duration then widget.setItemSlotItem("currentRecipeIcon", itemDescriptor) else selectedItemDescriptor = itemDescriptor end
 				widget.setVisible("currentRecipeIcon", true)
 				curRecipe = copy(data)
 				-- craft btn stuff
@@ -273,8 +292,10 @@
 					local count = arlm_recipeFunc.canCraft(curRecipe, nil, player.isAdmin())
 					if count > 0 then
 						widget.setButtonEnabled("btnCraft", true)
-						widget.setButtonEnabled("spinCount.up", true)
-						widget.setButtonEnabled("spinCount.down", true)
+						if not progress.duration then
+							widget.setButtonEnabled("spinCount.up", true)
+							widget.setButtonEnabled("spinCount.down", true)
+						end
 					end
 				--
 				tbSpinCountExit()
@@ -305,19 +326,21 @@
 
 -- Event
 	init = function()
+		sb.setLogMap("Lua Crafting Pane | State", "Init")
 		state = "init"
 		gui = config.getParameter("gui")
 		D8Tooltip:init()
 		craftingPane.init()
 		widget.setVisible(itemListPath, false)
+		
 	end
 	
 	displayed = function()
 
 	end
-	
 	update = function(dt)
 		sb.setLogMap("Lua Crafting Pane | State", "%s", state)
+		
 		if states[state] then states[state](dt) else state = "init" end
 	end
 	
@@ -439,21 +462,22 @@
 		state = "prepareRecipes"
 	end
 
-	recipeUpTimer = 0
+	recipeUpTimer = 0.25
+	recipeUpTime = 0
+	recipeMaxProcessPerTick = 100
 	updateRecipeList = function(dt, force)
-		if (recipeUpTimer > 0) and (not force) then recipeUpTimer = recipeUpTimer - dt return end
+		if (recipeUpTime > 0) and (not force) then recipeUpTime = recipeUpTime - dt return end
 
 		if not updRecipeListCo then
 			updRecipeListCo = coroutine.create(function()
 				local canCraft = arlm_recipeFunc.canCraftRecipes(recipeCfg or {}, true, player.isAdmin()) or {}
 				if not (canCraft and widgetList) then return end
-				local maxProcess = 10
 				local processPerTick = 0
 				for i, b in pairs(recipeCfg or {}) do
 					widget.setVisible(b.path..".notcraftableoverlay", (canCraft[i] == 0) or false)
 					widget.setVisible(b.path..".newIcon", false)
 					processPerTick = processPerTick + 1
-					if processPerTick > maxProcess then
+					if processPerTick > recipeMaxProcessPerTick then
 						coroutine.yield()
 						processPerTick = 0
 					end
@@ -511,7 +535,7 @@
 					hiddenList[b.path] = not (hasMaterial and knowRecipe and inCategories and hasRarity and nameFound)
 					
 					processPerTick = processPerTick + 1
-					if processPerTick > maxProcess then
+					if processPerTick > recipeMaxProcessPerTick then
 						coroutine.yield()
 						processPerTick = 0
 					end
@@ -519,7 +543,7 @@
 				layout:resize(itemListPath, hiddenList, widgetList, true)
 				widget.setVisible(itemListPath, true)
 				updRecipeListCo = nil
-				recipeUpTimer = 0.25
+				recipeUpTime = copy(recipeUpTimer)
 			end)
 		else
 			if coroutine.status(updRecipeListCo) ~= "dead" then
@@ -527,6 +551,8 @@
 			end
 		end
 	end
+
+	-- Custom Recipe Sorter goes : Rarity > Category > Value > Name
 	rarityPriority = { -- it the order of addition to the table
 		common = 0,
 		uncommon = 1,
@@ -534,7 +560,7 @@
 		legendary = 3,
 		essential = 4,
 	}
-	recipeSort = function(recipes) -- Rarity > Category > Value > Name
+	recipeSort = function(recipes)
 		local result = {}
 		local sort = {
 			rarity = {
@@ -615,14 +641,16 @@
 		end
 		return result
 	end
+	--
+
 	populateList = function()
 		populateListCo = coroutine.create(function()
 			widget.clearListItems(itemListPath)
 			widgetList = {}
 			recipeCfg = {}
 			widget.setVisible(itemListPath, false)
-			recipes = recipeSort(recipes) -- disabled to see if it cause lag
-			for i, recipe in pairs(recipes or {}) do 
+			recipes = recipeSort(recipes)
+			for i, recipe in pairs(recipes or {}) do -- might modifie it to give specific name to recipes for tracking progress ?, might be out of scope for this pane that is supposed to be a lua based reintegration of the vanilla crafting pane with a few small extra QOL feature
 				local id = widget.addListItem(itemListPath)
 				local path = itemListPath .. "." .. id
 				local input, currencyInput = arlm_recipeFunc.inputDescriptor(recipe.input, recipe.currencyInputs)

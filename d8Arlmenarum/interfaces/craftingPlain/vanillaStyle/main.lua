@@ -135,7 +135,17 @@ local adminMode = false
         end
     end
 --
+
+craftingStationDatabase = {}
 function init() -- happen before displayed
+    -- might need to optimize craftingStationDatabase into separate json files...
+    
+    if not shared.ArlmUI then -- in case i move this elsewhere and make arlm:UI into a hotswap only mod
+        craftingStationDatabase = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/craftingStationDatabase.json")
+    else
+        craftingStationDatabase = shared.ArlmUI.craftingStationDatabase
+    end
+
     if config.getParameter("useNearbyStation") then paneCfgs.useNearbyStation = true end
     if paneCfgs.useNearbyStation then
         pane.setTitle(ArlmUI.localize("<d8Arlmenarum_UI_ProxTitleCraft_ObjectFetching>"), ArlmUI.localize("<d8Arlmenarum_UI_ProxSubtitleCraft_ObjectFetching>"))
