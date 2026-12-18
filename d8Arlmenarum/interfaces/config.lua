@@ -1,3 +1,4 @@
+require "/scripts/util.lua"
 ArlmUI = {}
 
 local co

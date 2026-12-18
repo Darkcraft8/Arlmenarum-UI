@@ -13,7 +13,7 @@ function init()
     canvas:setCanvas(interface.bindCanvas("arlm_customBar"))
     local specialDamageCfg = root.assetJson("/interface.config:monsterHealth")
     local anchorPos = canvas:anchor(config.getParameter("anchor", "center"))
-    customBar.targetId = player.id()
+    customBar.targetId = config.getParameter("targetId", player.id())
     customBar.backImg = config.getParameter("backImg", "/interface/monsterHealth.png")
     customBar.fillImg = config.getParameter("fillImg", "/interface/monsterHealth.png")
     

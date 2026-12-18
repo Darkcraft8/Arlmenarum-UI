@@ -38,7 +38,7 @@ local recipesCache = function(recipes, filters, noCategoryFilters, newCache)
     return shared.ArlmUI.recipe.cache[id]
 end
 function prepareCrafting()
-    if not shared.ArlmUI then -- in case i move this elsewhere and make arlm:UI into a hotswap only mod
+    if not shared.ArlmUI then -- in case i move this elsewhere and make arlm:UI into a hotswap only mod, or if you use a fork of osb that doesn't support "lua smuggling"
         recipeList = root.assetJson("/d8Arlmenarum/System/oSB/data/recipeList.config:list")
     else
         recipeList = shared.ArlmUI.recipe.list

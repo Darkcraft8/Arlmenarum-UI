@@ -140,7 +140,7 @@ craftingStationDatabase = {}
 function init() -- happen before displayed
     -- might need to optimize craftingStationDatabase into separate json files...
     
-    if not shared.ArlmUI then -- in case i move this elsewhere and make arlm:UI into a hotswap only mod
+    if not shared.ArlmUI then -- in case i move this elsewhere and make arlm:UI into a hotswap only mod, or if you use a fork of osb that doesn't support "lua smuggling"
         craftingStationDatabase = root.assetJson("/d8Arlmenarum/interfaces/craftingPlain/vanillaStyle/craftingStationDatabase.json")
     else
         craftingStationDatabase = shared.ArlmUI.craftingStationDatabase
